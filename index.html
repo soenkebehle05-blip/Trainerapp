@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --grid-size: 16px;
+            --grid-size: 32px;
         }
         * {
             box-sizing: border-box;
@@ -34,9 +34,9 @@
         /* Dezentes Punkteraster (Dot-Grid) wie in der Skizze */
         .dot-grid {
             background-color: #ffffff;
-            background-image: radial-gradient(#d1d5db 1.4px, transparent 1.4px);
+            background-image: radial-gradient(#d1d5db 1.8px, transparent 1.8px);
             background-size: var(--grid-size) var(--grid-size);
-            background-position: 8px 8px;
+            background-position: 16px 16px;
         }
         /* Wackel-Animation im Bearbeitungsmodus (iPhone-Style) */
         @keyframes jiggle {
@@ -165,15 +165,15 @@
             <div class="p-5 overflow-y-auto custom-scroll grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <button onclick="addWidget('stopwatch_sm')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-sm">⏱</div>
-                    <div><div class="font-bold text-sm">Stoppuhr klein</div><div class="text-xs text-slate-500">192 × 224 px</div></div>
+                    <div><div class="font-bold text-sm">Stoppuhr klein</div><div class="text-xs text-slate-500">224 × 256 px</div></div>
                 </button>
                 <button onclick="addWidget('stopwatch_lg')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg">⏱</div>
-                    <div><div class="font-bold text-sm">Stoppuhr groß</div><div class="text-xs text-slate-500">256 × 288 px</div></div>
+                    <div><div class="font-bold text-sm">Stoppuhr groß</div><div class="text-xs text-slate-500">320 × 352 px</div></div>
                 </button>
                 <button onclick="addWidget('ranking')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-lg">🏆</div>
-                    <div><div class="font-bold text-sm">Rangliste</div><div class="text-xs text-slate-500">Zwischenzeiten live</div></div>
+                    <div><div class="font-bold text-sm">Rangliste</div><div class="text-xs text-slate-500">352 × 416 px</div></div>
                 </button>
                 <button onclick="addWidget('btn_all')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">▶</div>
@@ -201,15 +201,15 @@
                 </button>
                 <button onclick="addWidget('cross')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-cyan-600 text-white flex items-center justify-center font-bold">✚</div>
-                    <div><div class="font-bold text-sm">Sekundenkreuz</div><div class="text-xs text-slate-500">224 × 224 px</div></div>
+                    <div><div class="font-bold text-sm">Sekundenkreuz</div><div class="text-xs text-slate-500">256 × 256 px</div></div>
                 </button>
                 <button onclick="addWidget('clock')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-slate-700 text-white flex items-center justify-center font-bold">🕒</div>
-                    <div><div class="font-bold text-sm">Uhrzeit</div><div class="text-xs text-slate-500">Digital HH:MM:SS</div></div>
+                    <div><div class="font-bold text-sm">Uhrzeit</div><div class="text-xs text-slate-500">256 × 128 px</div></div>
                 </button>
                 <button onclick="addWidget('plan')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold">📋</div>
-                    <div><div class="font-bold text-sm">Plan / Foto</div><div class="text-xs text-slate-500">Bild hochladen</div></div>
+                    <div><div class="font-bold text-sm">Plan / Foto</div><div class="text-xs text-slate-500">352 × 352 px</div></div>
                 </button>
             </div>
         </div>
@@ -276,24 +276,24 @@
         /* =========================================================
            KONSTANTEN & ZUSTAND (STATE)
            ========================================================= */
-        const GRID = 16;
-        const BASE_BOARD_W = 1088;
-        const BASE_BOARD_H = 880;
+        const GRID = 32;
+        const BASE_BOARD_W = 1312;
+        const BASE_BOARD_H = 992;
         const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v1';
 
         const WIDGET_SIZES = {
-            stopwatch_sm:       { w: 192, h: 224 },
-            stopwatch_lg:       { w: 256, h: 288 },
-            ranking:            { w: 288, h: 352 },
+            stopwatch_sm:       { w: 224, h: 256 },
+            stopwatch_lg:       { w: 320, h: 352 },
+            ranking:            { w: 352, h: 416 },
             btn_all:            { w: 112, h: 112 },
             btn_selected:       { w: 112, h: 112 },
             btn_signal:         { w: 112, h: 112 },
             btn_delay:          { w: 112, h: 112 },
             btn_reset_all:      { w: 112, h: 112 },
             btn_reset_selected: { w: 112, h: 112 },
-            cross:              { w: 224, h: 224 },
-            clock:              { w: 224, h: 96  },
-            plan:               { w: 288, h: 320 }
+            cross:              { w: 256, h: 256 },
+            clock:              { w: 256, h: 128 },
+            plan:               { w: 352, h: 352 }
         };
 
         let state = {
@@ -321,8 +321,8 @@
             const board = document.getElementById('board');
             if (!wrapper || !board) return;
 
-            const availW = Math.max(200, wrapper.clientWidth - 48);
-            const availH = Math.max(200, wrapper.clientHeight - 48);
+            const availW = Math.max(200, wrapper.clientWidth - 16);
+            const availH = Math.max(200, wrapper.clientHeight - 16);
 
             let maxRight = BASE_BOARD_W;
             let maxBottom = BASE_BOARD_H;
@@ -334,7 +334,7 @@
             board.style.width = maxRight + 'px';
             board.style.height = maxBottom + 'px';
 
-            currentScale = Math.min(availW / maxRight, availH / maxBottom, 1.2);
+            currentScale = Math.min(availW / maxRight, availH / maxBottom, 1.5);
             board.style.transform = `scale(${currentScale})`;
             board.style.marginLeft = Math.max(0, (wrapper.clientWidth - maxRight * currentScale) / 2) + 'px';
             board.style.marginTop = Math.max(0, (wrapper.clientHeight - maxBottom * currentScale) / 2) + 'px';
@@ -346,19 +346,19 @@
         function getDefaultState() {
             return {
                 widgets: [
-                    { id: 'sw_1', type: 'stopwatch_lg', x: 32,  y: 32,  w: 256, h: 288, swNum: 1, label: 'Stoppuhr 1' },
-                    { id: 'sw_2', type: 'stopwatch_sm', x: 320, y: 32,  w: 192, h: 224, swNum: 2, label: 'Stoppuhr 2' },
-                    { id: 'sw_3', type: 'stopwatch_sm', x: 544, y: 32,  w: 192, h: 224, swNum: 3, label: 'Stoppuhr 3' },
-                    { id: 'rank_1', type: 'ranking',    x: 768, y: 32,  w: 288, h: 352 },
-                    { id: 'clock_1', type: 'clock',     x: 32,  y: 352, w: 224, h: 96  },
-                    { id: 'cross_1', type: 'cross',     x: 288, y: 288, w: 224, h: 224 },
-                    { id: 'plan_1', type: 'plan',       x: 768, y: 416, w: 288, h: 288 },
-                    { id: 'b_all', type: 'btn_all',     x: 288, y: 528, w: 112, h: 112 },
-                    { id: 'b_sel', type: 'btn_selected',x: 400, y: 528, w: 112, h: 112 },
-                    { id: 'b_sig', type: 'btn_signal',  x: 288, y: 640, w: 112, h: 112 },
-                    { id: 'b_del', type: 'btn_delay',   x: 400, y: 640, w: 112, h: 112 },
-                    { id: 'b_rst_all', type: 'btn_reset_all',      x: 288, y: 752, w: 112, h: 112 },
-                    { id: 'b_rst_sel', type: 'btn_reset_selected', x: 400, y: 752, w: 112, h: 112 }
+                    { id: 'sw_1', type: 'stopwatch_lg', x: 32,  y: 32,  w: 320, h: 352, swNum: 1, label: 'Stoppuhr 1' },
+                    { id: 'sw_2', type: 'stopwatch_sm', x: 384, y: 32,  w: 224, h: 256, swNum: 2, label: 'Stoppuhr 2' },
+                    { id: 'sw_3', type: 'stopwatch_sm', x: 640, y: 32,  w: 224, h: 256, swNum: 3, label: 'Stoppuhr 3' },
+                    { id: 'rank_1', type: 'ranking',    x: 896, y: 32,  w: 352, h: 416 },
+                    { id: 'clock_1', type: 'clock',     x: 32,  y: 416, w: 256, h: 128 },
+                    { id: 'cross_1', type: 'cross',     x: 320, y: 320, w: 256, h: 256 },
+                    { id: 'plan_1', type: 'plan',       x: 896, y: 480, w: 352, h: 352 },
+                    { id: 'b_all', type: 'btn_all',     x: 320, y: 576, w: 112, h: 112 },
+                    { id: 'b_sel', type: 'btn_selected',x: 448, y: 576, w: 112, h: 112 },
+                    { id: 'b_sig', type: 'btn_signal',  x: 320, y: 688, w: 112, h: 112 },
+                    { id: 'b_del', type: 'btn_delay',   x: 448, y: 688, w: 112, h: 112 },
+                    { id: 'b_rst_all', type: 'btn_reset_all',      x: 320, y: 800, w: 112, h: 112 },
+                    { id: 'b_rst_sel', type: 'btn_reset_selected', x: 448, y: 800, w: 112, h: 112 }
                 ],
                 laps: [],
                 selectedSwIds: ['sw_1', 'sw_2'],
@@ -734,12 +734,12 @@
         function buildWidgetHTML(w) {
             if (isStopwatch(w.type)) {
                 const isLg = w.type === 'stopwatch_lg';
-                const timeClass = isLg ? 'text-2xl px-1.5 py-0.5' : 'text-[15px] px-1 py-0';
-                const padClass = isLg ? 'p-2.5' : 'p-2';
-                const labelClass = isLg ? 'text-xs px-2 py-0.5' : 'text-[11px] px-1.5 py-0.5';
-                const resetBtnClass = isLg ? 'w-7 h-7' : 'w-6 h-6';
-                const dialMaxClass = isLg ? 'max-w-[180px] max-h-[180px]' : 'max-w-[136px] max-h-[136px]';
-                const lapBtnClass = isLg ? 'h-10 px-3.5' : 'h-8 px-3';
+                const timeClass = isLg ? 'text-3xl px-2 py-0.5' : 'text-lg px-1.5 py-0.5';
+                const padClass = isLg ? 'p-3' : 'p-2.5';
+                const labelClass = isLg ? 'text-sm px-2.5 py-0.5' : 'text-xs px-2 py-0.5';
+                const resetBtnClass = isLg ? 'w-8 h-8' : 'w-7 h-7';
+                const dialMaxClass = isLg ? 'max-w-[224px] max-h-[224px]' : 'max-w-[160px] max-h-[160px]';
+                const lapBtnClass = isLg ? 'h-11 px-4' : 'h-9 px-3.5';
                 const iconClass = isLg ? 'w-5 h-5' : 'w-4 h-4';
                 const numLabel = w.label || `Stoppuhr ${w.swNum}`;
                 return `
@@ -749,7 +749,7 @@
                                 ${numLabel}
                             </button>
                             <button onclick="resetStopwatch('${w.id}')" class="${resetBtnClass} rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 transition" title="Zurücksetzen">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
                             </button>
                         </div>
 
@@ -781,21 +781,21 @@
 
             if (w.type === 'ranking') {
                 return `
-                    <div class="w-full h-full flex flex-col bg-white p-3">
-                        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 shrink-0">
-                            <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                    <div class="w-full h-full flex flex-col bg-white p-4">
+                        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 shrink-0">
+                            <div class="font-bold text-base text-slate-900 flex items-center gap-1.5">
                                 <span>🏆</span> Rangliste
                             </div>
-                            <div class="flex items-center gap-1">
-                                <button onclick="toggleRankingMode()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 transition" title="Ansicht wechseln">
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="toggleRankingMode()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition" title="Ansicht wechseln">
                                     Sortieren
                                 </button>
-                                <button onclick="clearLaps()" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700 transition" title="Liste löschen">
+                                <button onclick="clearLaps()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 transition" title="Liste löschen">
                                     Leeren
                                 </button>
                             </div>
                         </div>
-                        <div id="ranking-list-${w.id}" class="ranking-container flex-1 overflow-y-auto custom-scroll pt-2 space-y-1.5 text-xs"></div>
+                        <div id="ranking-list-${w.id}" class="ranking-container flex-1 overflow-y-auto custom-scroll pt-2.5 space-y-2 text-sm"></div>
                     </div>
                 `;
             }
@@ -856,16 +856,16 @@
 
             if (w.type === 'clock') {
                 return `
-                    <div class="w-full h-full bg-slate-900 text-white flex flex-col items-center justify-center p-2">
-                        <span class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Uhrzeit</span>
-                        <span class="digital-clock font-mono-num text-3xl font-extrabold tracking-tight">00:00:00</span>
+                    <div class="w-full h-full bg-slate-900 text-white flex flex-col items-center justify-center p-3">
+                        <span class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Uhrzeit</span>
+                        <span class="digital-clock font-mono-num text-4xl font-extrabold tracking-tight mt-0.5">00:00:00</span>
                     </div>
                 `;
             }
 
             if (w.type === 'cross') {
                 return `
-                    <div class="w-full h-full bg-white p-3 flex flex-col items-center justify-center">
+                    <div class="w-full h-full bg-white p-3.5 flex flex-col items-center justify-center">
                         <svg viewBox="0 0 120 120" class="w-full h-full">
                             <circle cx="60" cy="60" r="54" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
                             ${buildSecondTicksSVG(54, 8, 4)}
@@ -895,15 +895,15 @@
                     return `
                         <div class="relative w-full h-full bg-slate-100 flex flex-col">
                             <img src="${imgSrc}" class="w-full h-full object-contain bg-white" alt="Trainingsplan">
-                            <button onclick="triggerPlanUpload('${w.id}')" class="absolute bottom-2 right-2 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-semibold backdrop-blur">Ändern</button>
+                            <button onclick="triggerPlanUpload('${w.id}')" class="absolute bottom-2.5 right-2.5 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-semibold backdrop-blur">Ändern</button>
                         </div>
                     `;
                 }
                 return `
-                    <div onclick="triggerPlanUpload('${w.id}')" class="w-full h-full bg-slate-50 hover:bg-slate-100 flex flex-col items-center justify-center p-4 text-center cursor-pointer transition border-2 border-dashed border-slate-300 rounded-3xl">
-                        <svg class="w-10 h-10 text-slate-400 mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
-                        <div class="text-sm font-bold text-slate-700">Plan / Foto</div>
-                        <div class="text-xs text-slate-500 mt-0.5">Tippen, um Trainingsplan hochzuladen</div>
+                    <div onclick="triggerPlanUpload('${w.id}')" class="w-full h-full bg-slate-50 hover:bg-slate-100 flex flex-col items-center justify-center p-5 text-center cursor-pointer transition border-2 border-dashed border-slate-300 rounded-3xl">
+                        <svg class="w-11 h-11 text-slate-400 mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+                        <div class="text-base font-bold text-slate-700">Plan / Foto</div>
+                        <div class="text-xs text-slate-500 mt-1">Tippen, um Trainingsplan hochzuladen</div>
                     </div>
                 `;
             }
@@ -917,7 +917,7 @@
             const w = state.widgets.find(x => x.id === id);
             if (!btn || !r) return;
             const isLg = w && w.type === 'stopwatch_lg';
-            const sizeClass = isLg ? 'h-10 px-3.5' : 'h-8 px-3';
+            const sizeClass = isLg ? 'h-11 px-4' : 'h-9 px-3.5';
             const iconClass = isLg ? 'w-5 h-5' : 'w-4 h-4';
             if (r.running) {
                 btn.className = `${sizeClass} rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white flex items-center justify-center shadow-sm transition`;
@@ -950,7 +950,7 @@
                 if (rankingMode === 'sorted') {
                     const sorted = [...state.laps].sort((a, b) => a.lapTime - b.lapTime);
                     container.innerHTML = sorted.map((lap, idx) => `
-                        <div class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
                                 <span class="font-semibold text-slate-800 truncate">${lap.swLabel}</span>
@@ -971,8 +971,8 @@
                         <div class="mb-2">
                             <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide px-1 mb-1">${label}</div>
                             ${list.map((lap, i) => `
-                                <div class="flex items-center justify-between px-2.5 py-1.5 mb-1 rounded-xl bg-slate-50 border border-slate-100 font-mono-num">
-                                    <span class="text-slate-500 text-[11px]">Runde ${i + 1}</span>
+                                <div class="flex items-center justify-between px-3 py-1.5 mb-1 rounded-xl bg-slate-50 border border-slate-100 font-mono-num">
+                                    <span class="text-slate-500 text-xs">Runde ${i + 1}</span>
                                     <span class="font-bold text-slate-900">${formatTime(lap.lapTime)}</span>
                                 </div>
                             `).join('')}
@@ -1129,10 +1129,10 @@
         }
 
         function addWidget(type) {
-            const size = WIDGET_SIZES[type] || { w: 192, h: 192 };
+            const size = WIDGET_SIZES[type] || { w: 224, h: 224 };
             const id = type + '_' + Date.now();
-            const x = 48;
-            const y = 48;
+            const x = 64;
+            const y = 64;
 
             const newWidget = { id, type, x, y, w: size.w, h: size.h };
             if (isStopwatch(type)) {
