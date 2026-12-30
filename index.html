@@ -11,6 +11,8 @@
     <style>
         :root {
             --grid-size: 48px;
+            --board-w: 1792px;
+            --board-h: 1136px;
         }
         * {
             box-sizing: border-box;
@@ -37,6 +39,10 @@
             background-image: radial-gradient(#d1d5db 1.8px, transparent 1.8px);
             background-size: var(--grid-size) var(--grid-size);
             background-position: 24px 24px;
+        }
+        #board {
+            width: var(--board-w);
+            height: var(--board-h);
         }
         /* Wackel-Animation im Bearbeitungsmodus (iPhone-Style) */
         @keyframes jiggle {
@@ -112,7 +118,7 @@
                 <button onclick="showToast('Oberfläche 3 (Musik & Taktgeber) bauen wir danach dazu!')" class="px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 text-sm font-medium transition hidden sm:inline-flex">3. Musik</button>
             </div>
             <span id="edit-mode-hint" class="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
-                Bearbeitungsmodus aktiv – Ziehe Elemente auf dem Raster
+                Bearbeitungsmodus aktiv – Ziehe Elemente auf dem Raster (1792 × 1136 px)
             </span>
         </div>
 
@@ -277,9 +283,9 @@
            KONSTANTEN & ZUSTAND (STATE)
            ========================================================= */
         const GRID = 48;
-        const BASE_BOARD_W = 1488;
-        const BASE_BOARD_H = 1056;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v3';
+        const BASE_BOARD_W = 1792;
+        const BASE_BOARD_H = 1136;
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v4';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -314,7 +320,7 @@
         let audioCtx = null;
 
         /* =========================================================
-           ANSICHT OHNE SCROLLEN EINPASSEN
+           ANSICHT OHNE SCROLLEN EINPASSEN (RASTER = 1792 x 1136 px)
            ========================================================= */
         function fitBoardToViewport() {
             const wrapper = document.getElementById('canvas-wrapper');
@@ -324,58 +330,51 @@
             const availW = Math.max(200, wrapper.clientWidth - 16);
             const availH = Math.max(200, wrapper.clientHeight - 16);
 
-            let maxRight = BASE_BOARD_W;
-            let maxBottom = BASE_BOARD_H;
-            state.widgets.forEach(w => {
-                maxRight = Math.max(maxRight, (w.x || 0) + (w.w || 0) + 48);
-                maxBottom = Math.max(maxBottom, (w.y || 0) + (w.h || 0) + 48);
-            });
+            board.style.width = BASE_BOARD_W + 'px';
+            board.style.height = BASE_BOARD_H + 'px';
 
-            board.style.width = maxRight + 'px';
-            board.style.height = maxBottom + 'px';
-
-            currentScale = Math.min(availW / maxRight, availH / maxBottom, 1.5);
+            currentScale = Math.min(availW / BASE_BOARD_W, availH / BASE_BOARD_H, 1.5);
             board.style.transform = `scale(${currentScale})`;
-            board.style.marginLeft = Math.max(0, (wrapper.clientWidth - maxRight * currentScale) / 2) + 'px';
-            board.style.marginTop = Math.max(0, (wrapper.clientHeight - maxBottom * currentScale) / 2) + 'px';
+            board.style.marginLeft = Math.max(0, (wrapper.clientWidth - BASE_BOARD_W * currentScale) / 2) + 'px';
+            board.style.marginTop = Math.max(0, (wrapper.clientHeight - BASE_BOARD_H * currentScale) / 2) + 'px';
         }
 
         /* =========================================================
-           STANDARD-LAYOUT (PLAN 448x512, RANGLISTE 448x768 = GROß + KLEIN)
+           STANDARD-LAYOUT (AUF 1792 x 1136 px EINGEPASST)
            ========================================================= */
         function getDefaultState() {
             return {
                 widgets: [
                     // Große Stoppuhr (448 x 512)
-                    { id: 'sw_1', type: 'stopwatch_lg', x: 48,  y: 48,  w: 448, h: 512, swNum: 1, label: 'Stoppuhr 1' },
+                    { id: 'sw_1', type: 'stopwatch_lg', x: 48,   y: 48,  w: 448, h: 512, swNum: 1, label: 'Stoppuhr 1' },
                     // Kleine Stoppuhr direkt unter der großen Stoppuhr (224 x 256)
-                    { id: 'sw_2', type: 'stopwatch_sm', x: 48,  y: 576, w: 224, h: 256, swNum: 2, label: 'Stoppuhr 2' },
+                    { id: 'sw_2', type: 'stopwatch_sm', x: 48,   y: 576, w: 224, h: 256, swNum: 2, label: 'Stoppuhr 2' },
 
                     // Zwei kleine Stoppuhren nebeneinander oben (224 x 256 je)
-                    { id: 'sw_3', type: 'stopwatch_sm', x: 528, y: 48,  w: 224, h: 256, swNum: 3, label: 'Stoppuhr 3' },
-                    { id: 'sw_4', type: 'stopwatch_sm', x: 768, y: 48,  w: 224, h: 256, swNum: 4, label: 'Stoppuhr 4' },
+                    { id: 'sw_3', type: 'stopwatch_sm', x: 528,  y: 48,  w: 224, h: 256, swNum: 3, label: 'Stoppuhr 3' },
+                    { id: 'sw_4', type: 'stopwatch_sm', x: 768,  y: 48,  w: 224, h: 256, swNum: 4, label: 'Stoppuhr 4' },
 
                     // Zwei kleine Stoppuhren darunter (224 x 256 je)
-                    { id: 'sw_5', type: 'stopwatch_sm', x: 528, y: 336, w: 224, h: 256, swNum: 5, label: 'Stoppuhr 5' },
-                    { id: 'sw_6', type: 'stopwatch_sm', x: 768, y: 336, w: 224, h: 256, swNum: 6, label: 'Stoppuhr 6' },
+                    { id: 'sw_5', type: 'stopwatch_sm', x: 528,  y: 336, w: 224, h: 256, swNum: 5, label: 'Stoppuhr 5' },
+                    { id: 'sw_6', type: 'stopwatch_sm', x: 768,  y: 336, w: 224, h: 256, swNum: 6, label: 'Stoppuhr 6' },
 
                     // Rangliste so groß wie eine große (448x512) + eine kleine Stoppuhr (224x256) => 448 x 768
-                    { id: 'rank_1', type: 'ranking', x: 1008, y: 48,  w: 448, h: 768 },
+                    { id: 'rank_1', type: 'ranking', x: 1056, y: 48,  w: 448, h: 768 },
 
-                    // Plan-Feld mit 448 x 512
-                    { id: 'plan_1', type: 'plan',    x: 1008, y: 816, w: 448, h: 512 },
+                    // Plan-Feld mit 448 x 512 (innerhalb von 1792 x 1136 px)
+                    { id: 'plan_1', type: 'plan',    x: 1296, y: 576, w: 448, h: 512 },
 
                     // Uhrzeit & Sekundenkreuz
-                    { id: 'clock_1', type: 'clock',  x: 288, y: 576, w: 256, h: 128 },
-                    { id: 'cross_1', type: 'cross',  x: 528, y: 624, w: 256, h: 256 },
+                    { id: 'clock_1', type: 'clock',  x: 288,  y: 576, w: 256, h: 128 },
+                    { id: 'cross_1', type: 'cross',  x: 528,  y: 624, w: 256, h: 256 },
 
                     // 112x112 Steuer-Buttons (unverändert in der Größe)
-                    { id: 'b_all',     type: 'btn_all',            x: 816, y: 624, w: 112, h: 112 },
-                    { id: 'b_sel',     type: 'btn_selected',       x: 928, y: 624, w: 112, h: 112 },
-                    { id: 'b_sig',     type: 'btn_signal',         x: 816, y: 736, w: 112, h: 112 },
-                    { id: 'b_del',     type: 'btn_delay',          x: 928, y: 736, w: 112, h: 112 },
-                    { id: 'b_rst_all', type: 'btn_reset_all',      x: 816, y: 848, w: 112, h: 112 },
-                    { id: 'b_rst_sel', type: 'btn_reset_selected', x: 928, y: 848, w: 112, h: 112 }
+                    { id: 'b_all',     type: 'btn_all',            x: 816,  y: 624, w: 112, h: 112 },
+                    { id: 'b_sel',     type: 'btn_selected',       x: 928,  y: 624, w: 112, h: 112 },
+                    { id: 'b_sig',     type: 'btn_signal',         x: 816,  y: 736, w: 112, h: 112 },
+                    { id: 'b_del',     type: 'btn_delay',          x: 928,  y: 736, w: 112, h: 112 },
+                    { id: 'b_rst_all', type: 'btn_reset_all',      x: 816,  y: 848, w: 112, h: 112 },
+                    { id: 'b_rst_sel', type: 'btn_reset_selected', x: 928,  y: 848, w: 112, h: 112 }
                 ],
                 laps: [],
                 selectedSwIds: ['sw_1', 'sw_3'],
@@ -1037,8 +1036,17 @@
         }
 
         /* =========================================================
-           BEARBEITUNGSMODUS & DRAG-AND-DROP
+           BEARBEITUNGSMODUS & DRAG-AND-DROP (1792 x 1136 px)
            ========================================================= */
+        function clampPositionToBoard(x, y, w) {
+            const maxX = Math.max(0, BASE_BOARD_W - (w.w || 0));
+            const maxY = Math.max(0, BASE_BOARD_H - (w.h || 0));
+            return {
+                x: Math.min(maxX, Math.max(0, x)),
+                y: Math.min(maxY, Math.max(0, y))
+            };
+        }
+
         function toggleEditMode() {
             isEditing = !isEditing;
             const wrapper = document.getElementById('canvas-wrapper');
@@ -1105,10 +1113,9 @@
             if (!dragData) return;
             const dx = (e.clientX - dragData.startX) / currentScale;
             const dy = (e.clientY - dragData.startY) / currentScale;
-            const newX = Math.max(0, dragData.origX + dx);
-            const newY = Math.max(0, dragData.origY + dy);
-            dragData.el.style.left = newX + 'px';
-            dragData.el.style.top = newY + 'px';
+            const clamped = clampPositionToBoard(dragData.origX + dx, dragData.origY + dy, dragData.w);
+            dragData.el.style.left = clamped.x + 'px';
+            dragData.el.style.top = clamped.y + 'px';
         }
 
         function endDrag(e) {
@@ -1121,12 +1128,13 @@
 
             const dx = (e.clientX - dragData.startX) / currentScale;
             const dy = (e.clientY - dragData.startY) / currentScale;
-            const snappedX = Math.max(0, Math.round((dragData.origX + dx) / GRID) * GRID);
-            const snappedY = Math.max(0, Math.round((dragData.origY + dy) / GRID) * GRID);
-            w.x = snappedX;
-            w.y = snappedY;
-            el.style.left = snappedX + 'px';
-            el.style.top = snappedY + 'px';
+            const snappedX = Math.round((dragData.origX + dx) / GRID) * GRID;
+            const snappedY = Math.round((dragData.origY + dy) / GRID) * GRID;
+            const clamped = clampPositionToBoard(snappedX, snappedY, w);
+            w.x = clamped.x;
+            w.y = clamped.y;
+            el.style.left = clamped.x + 'px';
+            el.style.top = clamped.y + 'px';
 
             dragData = null;
             saveState();
