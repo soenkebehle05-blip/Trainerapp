@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --grid-size: 32px;
+            --grid-size: 48px;
         }
         * {
             box-sizing: border-box;
@@ -36,7 +36,7 @@
             background-color: #ffffff;
             background-image: radial-gradient(#d1d5db 1.8px, transparent 1.8px);
             background-size: var(--grid-size) var(--grid-size);
-            background-position: 16px 16px;
+            background-position: 24px 24px;
         }
         /* Wackel-Animation im Bearbeitungsmodus (iPhone-Style) */
         @keyframes jiggle {
@@ -276,9 +276,9 @@
         /* =========================================================
            KONSTANTEN & ZUSTAND (STATE)
            ========================================================= */
-        const GRID = 32;
-        const BASE_BOARD_W = 1312;
-        const BASE_BOARD_H = 992;
+        const GRID = 48;
+        const BASE_BOARD_W = 1344;
+        const BASE_BOARD_H = 1008;
         const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v1';
 
         const WIDGET_SIZES = {
@@ -327,8 +327,8 @@
             let maxRight = BASE_BOARD_W;
             let maxBottom = BASE_BOARD_H;
             state.widgets.forEach(w => {
-                maxRight = Math.max(maxRight, (w.x || 0) + (w.w || 0) + 32);
-                maxBottom = Math.max(maxBottom, (w.y || 0) + (w.h || 0) + 32);
+                maxRight = Math.max(maxRight, (w.x || 0) + (w.w || 0) + 48);
+                maxBottom = Math.max(maxBottom, (w.y || 0) + (w.h || 0) + 48);
             });
 
             board.style.width = maxRight + 'px';
@@ -346,19 +346,19 @@
         function getDefaultState() {
             return {
                 widgets: [
-                    { id: 'sw_1', type: 'stopwatch_lg', x: 32,  y: 32,  w: 320, h: 352, swNum: 1, label: 'Stoppuhr 1' },
-                    { id: 'sw_2', type: 'stopwatch_sm', x: 384, y: 32,  w: 224, h: 256, swNum: 2, label: 'Stoppuhr 2' },
-                    { id: 'sw_3', type: 'stopwatch_sm', x: 640, y: 32,  w: 224, h: 256, swNum: 3, label: 'Stoppuhr 3' },
-                    { id: 'rank_1', type: 'ranking',    x: 896, y: 32,  w: 352, h: 416 },
-                    { id: 'clock_1', type: 'clock',     x: 32,  y: 416, w: 256, h: 128 },
-                    { id: 'cross_1', type: 'cross',     x: 320, y: 320, w: 256, h: 256 },
-                    { id: 'plan_1', type: 'plan',       x: 896, y: 480, w: 352, h: 352 },
-                    { id: 'b_all', type: 'btn_all',     x: 320, y: 576, w: 112, h: 112 },
-                    { id: 'b_sel', type: 'btn_selected',x: 448, y: 576, w: 112, h: 112 },
-                    { id: 'b_sig', type: 'btn_signal',  x: 320, y: 688, w: 112, h: 112 },
-                    { id: 'b_del', type: 'btn_delay',   x: 448, y: 688, w: 112, h: 112 },
-                    { id: 'b_rst_all', type: 'btn_reset_all',      x: 320, y: 800, w: 112, h: 112 },
-                    { id: 'b_rst_sel', type: 'btn_reset_selected', x: 448, y: 800, w: 112, h: 112 }
+                    { id: 'sw_1', type: 'stopwatch_lg', x: 48,  y: 48,  w: 320, h: 352, swNum: 1, label: 'Stoppuhr 1' },
+                    { id: 'sw_2', type: 'stopwatch_sm', x: 384, y: 48,  w: 224, h: 256, swNum: 2, label: 'Stoppuhr 2' },
+                    { id: 'sw_3', type: 'stopwatch_sm', x: 624, y: 48,  w: 224, h: 256, swNum: 3, label: 'Stoppuhr 3' },
+                    { id: 'rank_1', type: 'ranking',    x: 864, y: 48,  w: 352, h: 416 },
+                    { id: 'clock_1', type: 'clock',     x: 48,  y: 432, w: 256, h: 128 },
+                    { id: 'cross_1', type: 'cross',     x: 336, y: 336, w: 256, h: 256 },
+                    { id: 'plan_1', type: 'plan',       x: 864, y: 480, w: 352, h: 352 },
+                    { id: 'b_all', type: 'btn_all',     x: 336, y: 624, w: 112, h: 112 },
+                    { id: 'b_sel', type: 'btn_selected',x: 480, y: 624, w: 112, h: 112 },
+                    { id: 'b_sig', type: 'btn_signal',  x: 336, y: 768, w: 112, h: 112 },
+                    { id: 'b_del', type: 'btn_delay',   x: 480, y: 768, w: 112, h: 112 },
+                    { id: 'b_rst_all', type: 'btn_reset_all',      x: 336, y: 912, w: 112, h: 112 },
+                    { id: 'b_rst_sel', type: 'btn_reset_selected', x: 480, y: 912, w: 112, h: 112 }
                 ],
                 laps: [],
                 selectedSwIds: ['sw_1', 'sw_2'],
@@ -1131,8 +1131,8 @@
         function addWidget(type) {
             const size = WIDGET_SIZES[type] || { w: 224, h: 224 };
             const id = type + '_' + Date.now();
-            const x = 64;
-            const y = 64;
+            const x = 48;
+            const y = 48;
 
             const newWidget = { id, type, x, y, w: size.w, h: size.h };
             if (isStopwatch(type)) {
