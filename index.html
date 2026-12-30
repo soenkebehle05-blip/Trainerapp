@@ -6,15 +6,13 @@
   <title>Trainer Stoppuhr – Oberfläche 1</title>
   <style>
     :root {
-      --grid-size: 40px;
-      --accent: #0f172a;
-      --accent-2: #2563eb;
+      --dot-size: 24px;
+      --ink: #111827;
+      --muted: #6b7280;
+      --bg: #ffffff;
       --danger: #dc2626;
       --ok: #16a34a;
-      --surface: #ffffff;
-      --muted: #64748b;
-      --border: #1e293b;
-      --soft-border: #cbd5e1;
+      --blue: #2563eb;
     }
 
     * {
@@ -25,13 +23,12 @@
     html, body {
       margin: 0;
       padding: 0;
-      background: #f8fafc;
-      color: var(--accent);
+      background: var(--bg);
+      color: var(--ink);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       min-height: 100vh;
     }
 
-    /* Top Bar */
     .topbar {
       position: sticky;
       top: 0;
@@ -41,139 +38,87 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 10px 14px;
+      padding: 8px 12px;
       background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
-      border-bottom: 2px solid var(--border);
+      border-bottom: 2px solid var(--ink);
     }
 
-    .topbar-left, .topbar-right {
+    .topbar-group {
       display: flex;
-      align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
+      align-items: center;
+      gap: 6px;
     }
 
-    .brand-title {
+    .app-label {
       font-weight: 800;
-      font-size: 16px;
-      letter-spacing: -0.01em;
+      font-size: 15px;
       margin-right: 4px;
     }
 
     .btn {
-      border: 2px solid var(--border);
-      background: var(--surface);
-      color: var(--accent);
-      border-radius: 10px;
-      padding: 7px 12px;
-      font-size: 13px;
+      background: #ffffff;
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      transition: transform 0.08s ease, background 0.15s ease;
-      user-select: none;
+      gap: 5px;
     }
 
     .btn:active {
       transform: scale(0.97);
     }
 
-    .btn-primary {
-      background: var(--accent);
+    .btn-dark {
+      background: var(--ink);
       color: #ffffff;
     }
 
-    .btn-success {
+    .btn-done {
       background: var(--ok);
       border-color: var(--ok);
       color: #ffffff;
-    }
-
-    .btn-danger {
-      background: var(--danger);
-      border-color: var(--danger);
-      color: #ffffff;
-    }
-
-    .btn-blue {
-      background: var(--accent-2);
-      border-color: var(--accent-2);
-      color: #ffffff;
-    }
-
-    .btn.active-mode {
-      background: var(--ok);
-      border-color: var(--ok);
-      color: #ffffff;
-    }
-
-    /* Mitscrollendes Punkteraster */
-    .canvas-wrap {
-      position: relative;
-      width: 100%;
-      min-height: 1600px;
-      background-color: #ffffff;
-      background-image: radial-gradient(circle, #cbd5e1 2px, transparent 2.2px);
-      background-size: var(--grid-size) var(--grid-size);
-      background-position: 0px 0px;
-      overflow: hidden;
-    }
-
-    .banner-msg {
-      position: fixed;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 400;
-      background: #0f172a;
-      color: #fff;
-      padding: 9px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
       display: none;
     }
 
-    /* Wackel-Animation wie iPhone im Bearbeitungsmodus */
-    @keyframes wiggle {
-      0% { transform: rotate(-1.1deg); }
-      50% { transform: rotate(1.1deg); }
-      100% { transform: rotate(-1.1deg); }
+    /* Punkteraster wie im vorherigen Layout */
+    .board {
+      position: relative;
+      width: 100%;
+      min-height: 1500px;
+      background-color: #ffffff;
+      background-image: radial-gradient(circle, #cbd5e1 1.7px, transparent 1.9px);
+      background-size: var(--dot-size) var(--dot-size);
+      background-position: 0 0;
     }
 
-    body.edit-mode .widget {
-      animation: wiggle 0.28s infinite ease-in-out;
+    @keyframes shake {
+      0% { transform: rotate(-1deg); }
+      50% { transform: rotate(1deg); }
+      100% { transform: rotate(-1deg); }
+    }
+
+    body.editing .tile {
+      animation: shake 0.26s infinite ease-in-out;
       cursor: grab;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
       border-style: dashed;
     }
 
-    body.edit-mode .widget:active {
+    body.editing .tile:active {
       cursor: grabbing;
     }
 
-    /* Raster-Vorschau beim Verschieben */
-    .snap-ghost {
+    .tile {
       position: absolute;
-      border: 2px dashed var(--accent-2);
-      background: rgba(37, 99, 235, 0.12);
-      border-radius: 14px;
-      pointer-events: none;
-      z-index: 5;
-      display: none;
-    }
-
-    /* Widget Basis */
-    .widget {
-      position: absolute;
-      background: rgba(255, 255, 255, 0.96);
-      border: 2.5px solid var(--border);
-      border-radius: 14px;
-      padding: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 2.5px solid var(--ink);
+      border-radius: 10px;
+      padding: 6px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -181,1189 +126,967 @@
       user-select: none;
     }
 
-    .widget.dragging {
-      z-index: 90;
-      opacity: 0.92;
+    .tile.dragging {
+      z-index: 100;
       animation: none !important;
-      transform: scale(1.02);
+      opacity: 0.92;
     }
 
-    /* Minus-Button oben links im Bearbeitungsmodus */
-    .remove-btn {
+    .del-dot {
       display: none;
       position: absolute;
-      top: -11px;
-      left: -11px;
-      width: 24px;
-      height: 24px;
+      top: -10px;
+      left: -10px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       background: var(--danger);
       color: #ffffff;
       border: 2px solid #ffffff;
+      font-size: 15px;
       font-weight: 900;
-      font-size: 16px;
       line-height: 1;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       z-index: 30;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
     }
 
-    body.edit-mode .remove-btn {
+    body.editing .del-dot {
       display: flex;
     }
 
     /* Stoppuhr-Kachel */
-    .sw-header {
+    .sw-top {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 4px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
-      min-height: 20px;
     }
 
-    .sw-num-badge {
-      background: var(--accent);
-      color: #fff;
-      border-radius: 6px;
-      padding: 1px 6px;
-      font-size: 11px;
+    .sw-num {
+      background: var(--ink);
+      color: #ffffff;
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 10px;
       flex-shrink: 0;
     }
 
-    .sw-name-input {
+    .sw-name {
       border: 1px solid transparent;
       background: transparent;
+      color: var(--ink);
+      font-size: 11px;
       font-weight: 700;
-      font-size: 12px;
-      color: var(--accent);
       width: 100%;
       min-width: 0;
-      padding: 1px 4px;
-      border-radius: 5px;
+      padding: 1px 3px;
+      border-radius: 4px;
     }
 
-    .sw-name-input:focus {
-      border-color: var(--accent-2);
+    .sw-name:focus {
+      border-color: var(--blue);
       background: #eff6ff;
       outline: none;
     }
 
-    .sw-dial-wrap {
+    .sw-face {
       position: relative;
       flex: 1;
-      min-height: 76px;
+      min-height: 64px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 2px 0;
     }
 
-    .sw-dial-wrap svg {
+    .sw-face svg {
       width: 100%;
       height: 100%;
-      max-width: 190px;
-      max-height: 190px;
+      max-width: 185px;
+      max-height: 185px;
     }
 
-    .sw-digital {
+    .sw-time {
       position: absolute;
-      background: rgba(255, 255, 255, 0.9);
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-variant-numeric: tabular-nums;
+      background: rgba(255, 255, 255, 0.88);
+      padding: 1px 5px;
+      border-radius: 5px;
       font-weight: 800;
-      border: 1px solid #e2e8f0;
+      font-variant-numeric: tabular-nums;
       pointer-events: none;
     }
 
-    .widget-stopwatch-small .sw-digital {
-      font-size: 11px;
+    .tile-sw-small .sw-time {
+      font-size: 10px;
     }
 
-    .widget-stopwatch-large .sw-digital {
-      font-size: 16px;
-      padding: 3px 8px;
+    .tile-sw-large .sw-time {
+      font-size: 15px;
+      padding: 2px 7px;
     }
 
-    /* Gut sichtbare Start/Stopp & Runden-Buttons (auch auf kleiner Stoppuhr!) */
-    .sw-controls {
+    .sw-bottom {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 5px;
+      gap: 4px;
       z-index: 15;
     }
 
-    .sw-btn {
-      flex: 1;
-      height: 28px;
-      border-radius: 8px;
-      border: 2px solid var(--border);
+    .sw-action {
+      height: 24px;
+      border-radius: 6px;
+      border: 2px solid var(--ink);
+      font-size: 11px;
       font-weight: 800;
-      font-size: 12px;
       cursor: pointer;
+      background: #ffffff;
+      color: var(--ink);
+      padding: 0 5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      background: #f1f5f9;
-      color: var(--accent);
     }
 
-    .widget-stopwatch-small .sw-btn {
-      height: 24px;
-      font-size: 11px;
-      padding: 0 3px;
+    .sw-toggle {
+      flex: 1;
     }
 
-    .sw-btn.running {
-      background: #fef2f2;
+    .sw-toggle.is-running {
+      background: #fee2e2;
       border-color: var(--danger);
       color: var(--danger);
     }
 
-    .sw-btn.start-ready {
-      background: #f0fdf4;
-      border-color: var(--ok);
-      color: #15803d;
-    }
-
-    .sw-btn.lap-btn {
-      background: #eff6ff;
-      border-color: var(--accent-2);
-      color: var(--accent-2);
-      flex: 0 0 auto;
-      padding: 0 8px;
-    }
-
-    .sw-btn.reset-mini {
-      background: #fff;
-      border-color: #94a3b8;
-      color: #475569;
-      flex: 0 0 auto;
-      padding: 0 6px;
-    }
-
-    /* Action Buttons */
-    .action-tile {
+    /* Uhrzeit wie vorher */
+    .clock-box {
+      flex: 1;
+      display: flex;
       align-items: center;
       justify-content: center;
-      text-align: center;
-      font-weight: 800;
-      font-size: 13px;
-      cursor: pointer;
-      gap: 4px;
-    }
-
-    .action-tile.selected-for-custom {
-      outline: 3px solid var(--accent-2);
-    }
-
-    /* Rangliste Stoppuhren (sofort sortiert) */
-    .ranking-list {
-      flex: 1;
-      overflow-y: auto;
-      font-size: 12px;
-      margin-top: 4px;
-      border-top: 1.5px solid #e2e8f0;
-      padding-top: 4px;
-    }
-
-    .ranking-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 4px 6px;
-      border-bottom: 1px solid #f1f5f9;
+      font-size: 26px;
+      font-weight: 900;
       font-variant-numeric: tabular-nums;
     }
 
-    .ranking-row strong {
-      color: var(--accent);
+    /* Rangliste sofort sortiert */
+    .rank-body {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 11px;
+      margin-top: 4px;
+      border-top: 1.5px solid #e5e7eb;
+      padding-top: 3px;
     }
 
-    /* Plan / Foto */
-    .plan-box {
+    .rank-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 4px;
+      border-bottom: 1px solid #f3f4f6;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Plan */
+    .plan-wrap {
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
       overflow: hidden;
     }
 
-    .plan-preview {
+    .plan-img-box {
       flex: 1;
-      border: 1.5px dashed #94a3b8;
-      border-radius: 8px;
+      border: 1.5px dashed #9ca3af;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      background: #f8fafc;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--muted);
       text-align: center;
-      padding: 4px;
     }
 
-    .plan-preview img {
+    .plan-img-box img {
       max-width: 100%;
       max-height: 100%;
       object-fit: contain;
     }
 
-    /* Uhrzeit */
-    .clock-display {
-      flex: 1;
-      display: flex;
+    /* Aktions-Kacheln */
+    .cmd-tile {
       align-items: center;
       justify-content: center;
-      font-size: 28px;
-      font-weight: 900;
-      font-variant-numeric: tabular-nums;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
     }
 
-    /* Modal / Dialog */
-    .modal-backdrop {
+    .toast {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 400;
+      display: none;
+    }
+
+    .modal {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.5);
-      z-index: 500;
+      background: rgba(0, 0, 0, 0.45);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
+      z-index: 500;
     }
 
-    .modal-backdrop.open {
+    .modal.open {
       display: flex;
     }
 
-    .modal-card {
+    .modal-box {
       background: #ffffff;
-      border: 2px solid var(--border);
-      border-radius: 16px;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
       width: 100%;
-      max-width: 540px;
+      max-width: 500px;
       max-height: 85vh;
       overflow-y: auto;
-      padding: 18px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      padding: 16px;
     }
 
-    .modal-head {
+    .modal-title {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
-      border-bottom: 1px solid #e2e8f0;
-      padding-bottom: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e5e7eb;
     }
 
-    .modal-head h3 {
-      margin: 0;
-      font-size: 17px;
-    }
-
-    .add-grid {
+    .add-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
       gap: 8px;
     }
 
-    .custom-sw-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 10px;
-      margin-bottom: 8px;
-      background: #f8fafc;
-    }
-
-    .custom-sw-item label {
+    .custom-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-weight: 700;
-      font-size: 13px;
-      flex: 1;
-      cursor: pointer;
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      margin-bottom: 6px;
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-left">
-      <span class="brand-title">Stoppuhr-Fläche (1)</span>
-      <button id="editToggleBtn" class="btn btn-primary" type="button">✏️ Bearbeiten</button>
-      <button id="addWidgetBtn" class="btn btn-success" type="button">＋ Hinzufügen</button>
-      <button id="confirmLayoutBtn" class="btn btn-blue" type="button" style="display:none;">✓ Fertig</button>
+  <div class="topbar">
+    <div class="topbar-group">
+      <span class="app-label">Stoppuhr</span>
+      <button id="btnEdit" class="btn btn-dark" type="button">Bearbeiten</button>
+      <button id="btnAdd" class="btn" type="button">+ Hinzufügen</button>
+      <button id="btnDone" class="btn btn-done" type="button">✓ Fertig</button>
     </div>
-    <div class="topbar-right">
-      <button id="openSettingsBtn" class="btn" type="button">⚙️ Einstellungen</button>
-      <button id="resetAllBtn" class="btn btn-danger" type="button">↺ Alle Reset</button>
+    <div class="topbar-group">
+      <button id="btnSettings" class="btn" type="button">Einstellungen</button>
     </div>
-  </header>
+  </div>
 
-  <main id="canvas" class="canvas-wrap">
-    <div id="snapGhost" class="snap-ghost"></div>
-  </main>
+  <div id="board" class="board"></div>
+  <div id="toast" class="toast"></div>
 
-  <div id="bannerMsg" class="banner-msg"></div>
-
-  <!-- Modal: Widget hinzufügen -->
-  <div id="addModal" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3>Element zum Raster hinzufügen</h3>
+  <div id="addModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-title">
+        <strong>Element hinzufügen</strong>
         <button class="btn" type="button" onclick="closeModal('addModal')">✕</button>
       </div>
-      <div class="add-grid">
-        <button class="btn" type="button" onclick="addWidget('stopwatch-small')">⏱️ Stoppuhr klein</button>
-        <button class="btn" type="button" onclick="addWidget('stopwatch-large')">⏱️ Stoppuhr groß</button>
-        <button class="btn" type="button" onclick="addWidget('ranking')">🏆 Rangliste</button>
-        <button class="btn" type="button" onclick="addWidget('sec-cross')">✚ Sekundenkreuz</button>
-        <button class="btn" type="button" onclick="addWidget('plan')">📋 Plan / Foto</button>
-        <button class="btn" type="button" onclick="addWidget('clock')">🕒 Uhrzeit</button>
-        <button class="btn" type="button" onclick="addWidget('btn-start-all')">▶ Alle starten</button>
-        <button class="btn" type="button" onclick="addWidget('btn-stop-all')">⏹ Alle stoppen</button>
-        <button class="btn" type="button" onclick="addWidget('btn-start-custom')">★ Beliebige starten</button>
-        <button class="btn" type="button" onclick="addWidget('btn-reset-custom')">↺ Beliebige Reset</button>
-        <button class="btn" type="button" onclick="addWidget('btn-start-delay')">⏳ Start Verzögerung</button>
-        <button class="btn" type="button" onclick="addWidget('btn-start-signal')">📣 Start Signal</button>
+      <div class="add-list">
+        <button class="btn" type="button" onclick="addTile('sw-small')">Stoppuhr klein</button>
+        <button class="btn" type="button" onclick="addTile('sw-large')">Stoppuhr groß</button>
+        <button class="btn" type="button" onclick="addTile('ranking')">Rangliste Stoppuhren</button>
+        <button class="btn" type="button" onclick="addTile('sec-cross')">Sekundenkreuz</button>
+        <button class="btn" type="button" onclick="addTile('clock')">Uhrzeit</button>
+        <button class="btn" type="button" onclick="addTile('plan')">Plan</button>
+        <button class="btn" type="button" onclick="addTile('start-all')">Alle starten</button>
+        <button class="btn" type="button" onclick="addTile('stop-all')">Alle stoppen</button>
+        <button class="btn" type="button" onclick="addTile('start-custom')">Beliebige starten</button>
+        <button class="btn" type="button" onclick="addTile('reset-custom')">Beliebige Reset</button>
+        <button class="btn" type="button" onclick="addTile('start-delay')">Start Verzögerung</button>
+        <button class="btn" type="button" onclick="addTile('start-signal')">Start Signal</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Einstellungen (Beliebige Stoppuhren auswählen & benennen, Verzögerung) -->
-  <div id="settingsModal" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3>Einstellungen – Beliebige Stoppuhren & Namen</h3>
+  <div id="settingsModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-title">
+        <strong>Einstellungen</strong>
         <button class="btn" type="button" onclick="closeModal('settingsModal')">✕</button>
       </div>
-      <p style="font-size:13px; color:#475569; margin-top:0;">
-        Wähle aus, welche Stoppuhren bei <strong>„Beliebige starten“</strong> und <strong>„Beliebige Reset“</strong> angesprochen werden, und bearbeite ihre Namen direkt:
+      <p style="font-size:12px; color:#4b5563; margin-top:0;">
+        Beliebige Stoppuhren auswählen und Namen bearbeiten:
       </p>
-      <div id="customStopwatchList"></div>
-
-      <div style="margin-top:14px; padding-top:12px; border-top:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; gap:10px;">
-        <label for="delaySecondsInput" style="font-weight:700; font-size:13px;">Verzögerung vor Start (Sekunden):</label>
-        <input id="delaySecondsInput" type="number" min="1" max="30" value="3" style="width:76px; padding:6px 8px; border:2px solid #1e293b; border-radius:8px; font-weight:700;" />
+      <div id="customList"></div>
+      <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;">
+        <label for="delayInput" style="font-size:12px; font-weight:700;">Verzögerung (Sekunden):</label>
+        <input id="delayInput" type="number" min="1" max="30" value="3" style="width:66px; padding:4px 6px; border:2px solid #111827; border-radius:6px; font-weight:700;" />
       </div>
-
-      <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:8px;">
-        <button class="btn btn-primary" type="button" onclick="closeModal('settingsModal')">Speichern & Schließen</button>
+      <div style="margin-top:12px; text-align:right;">
+        <button class="btn btn-dark" type="button" onclick="closeModal('settingsModal')">OK</button>
       </div>
     </div>
   </div>
 
   <script>
-    const GRID = 40;
-    const STORAGE_KEY = 'trainer_stoppuhr_v2_state';
+    const DOT = 24;
+    const KEY = 'trainer_stoppuhr_restored_v1';
 
-    function defaultWidgets() {
+    function initialTiles() {
       return [
-        { id: 'sw-1', type: 'stopwatch-small', num: 1, name: 'Hauptstoppuhr', x: 1, y: 1, w: 4, h: 4 },
-        { id: 'sw-2', type: 'stopwatch-small', num: 2, name: 'Gruppe B', x: 5, y: 1, w: 4, h: 4 },
-        { id: 'sw-3', type: 'stopwatch-large', num: 3, name: 'Sprint', x: 9, y: 1, w: 5, h: 5 },
-        { id: 'rank-1', type: 'ranking', x: 14, y: 1, w: 6, h: 9 },
-        { id: 'cross-1', type: 'sec-cross', x: 1, y: 5, w: 5, h: 5 },
-        { id: 'clock-1', type: 'clock', x: 6, y: 6, w: 4, h: 3 },
-        { id: 'plan-1', type: 'plan', x: 10, y: 6, w: 4, h: 5, imgData: '' },
-        { id: 'b-all-start', type: 'btn-start-all', x: 1, y: 10, w: 3, h: 2 },
-        { id: 'b-all-stop', type: 'btn-stop-all', x: 4, y: 10, w: 3, h: 2 },
-        { id: 'b-cust-start', type: 'btn-start-custom', x: 7, y: 10, w: 3, h: 2 },
-        { id: 'b-cust-reset', type: 'btn-reset-custom', x: 1, y: 12, w: 3, h: 2 },
-        { id: 'b-delay', type: 'btn-start-delay', x: 4, y: 12, w: 3, h: 2 },
-        { id: 'b-signal', type: 'btn-start-signal', x: 7, y: 12, w: 3, h: 2 }
+        { id: 'sw-1', type: 'sw-small', num: 1, name: 'Hauptstoppuhr', x: 2, y: 2, w: 6, h: 6 },
+        { id: 'sw-2', type: 'sw-large', num: 2, name: 'Stoppuhr 2', x: 9, y: 2, w: 8, h: 8 },
+        { id: 'rank-1', type: 'ranking', x: 18, y: 2, w: 9, h: 12 },
+        { id: 'plan-1', type: 'plan', x: 28, y: 2, w: 8, h: 12, img: '' },
+        { id: 'clock-1', type: 'clock', x: 2, y: 11, w: 7, h: 4 },
+        { id: 'cross-1', type: 'sec-cross', x: 10, y: 11, w: 7, h: 7 },
+        { id: 'cmd-start-all', type: 'start-all', x: 2, y: 16, w: 5, h: 3 },
+        { id: 'cmd-stop-all', type: 'stop-all', x: 7, y: 16, w: 5, h: 3 },
+        { id: 'cmd-start-custom', type: 'start-custom', x: 12, y: 16, w: 5, h: 3 },
+        { id: 'cmd-reset-custom', type: 'reset-custom', x: 2, y: 19, w: 5, h: 3 },
+        { id: 'cmd-delay', type: 'start-delay', x: 7, y: 19, w: 5, h: 3 },
+        { id: 'cmd-signal', type: 'start-signal', x: 12, y: 19, w: 5, h: 3 }
       ];
     }
 
-    let state = {
-      editMode: false,
-      delaySeconds: 3,
-      selectedCustomIds: ['sw-1'],
-      widgets: defaultWidgets(),
-      // Laufzeit-Zustand pro Stoppuhr: { running, startPerf, elapsedMs, laps: [] }
+    let app = {
+      editing: false,
+      delaySec: 3,
+      customIds: ['sw-1'],
+      tiles: initialTiles(),
       timers: {}
     };
 
-    function loadState() {
+    function loadApp() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(KEY);
         if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.widgets) && parsed.widgets.length > 0) {
-          state.widgets = parsed.widgets;
-        }
-        if (typeof parsed.delaySeconds === 'number') {
-          state.delaySeconds = parsed.delaySeconds;
-        }
-        if (Array.isArray(parsed.selectedCustomIds)) {
-          state.selectedCustomIds = parsed.selectedCustomIds;
-        }
-        if (parsed.timers && typeof parsed.timers === 'object') {
-          state.timers = parsed.timers;
-        }
-      } catch (e) {
-        console.warn('Konnte gespeicherten Zustand nicht laden:', e);
-      }
+        const d = JSON.parse(raw);
+        if (Array.isArray(d.tiles) && d.tiles.length) app.tiles = d.tiles;
+        if (typeof d.delaySec === 'number') app.delaySec = d.delaySec;
+        if (Array.isArray(d.customIds)) app.customIds = d.customIds;
+        if (d.timers && typeof d.timers === 'object') app.timers = d.timers;
+      } catch (e) {}
     }
 
-    function saveState() {
-      const cleanTimers = {};
-      Object.keys(state.timers).forEach((id) => {
-        const t = state.timers[id];
-        cleanTimers[id] = {
+    function saveApp() {
+      const clean = {};
+      Object.keys(app.timers).forEach((id) => {
+        const t = app.timers[id];
+        clean[id] = {
           running: false,
-          startPerf: 0,
-          elapsedMs: getElapsedMs(id),
+          startAt: 0,
+          elapsed: getElapsed(id),
           laps: Array.isArray(t.laps) ? t.laps : []
         };
       });
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          delaySeconds: state.delaySeconds,
-          selectedCustomIds: state.selectedCustomIds,
-          widgets: state.widgets,
-          timers: cleanTimers
+        localStorage.setItem(KEY, JSON.stringify({
+          delaySec: app.delaySec,
+          customIds: app.customIds,
+          tiles: app.tiles,
+          timers: clean
         }));
-      } catch (e) {
-        // Ignorieren falls Bild sehr groß ist
-      }
-    }
-
-    function ensureTimer(id) {
-      if (!state.timers[id]) {
-        state.timers[id] = { running: false, startPerf: 0, elapsedMs: 0, laps: [] };
-      }
-      return state.timers[id];
-    }
-
-    function getElapsedMs(id) {
-      const t = ensureTimer(id);
-      if (t.running) {
-        return t.elapsedMs + (performance.now() - t.startPerf);
-      }
-      return t.elapsedMs;
-    }
-
-    function formatTime(ms) {
-      const totalCs = Math.max(0, Math.floor(ms / 10));
-      const cs = totalCs % 100;
-      const totalSec = Math.floor(totalCs / 100);
-      const sec = totalSec % 60;
-      const min = Math.floor(totalSec / 60);
-      const pad2 = (n) => String(n).padStart(2, '0');
-      return `${pad2(min)}:${pad2(sec)},${pad2(cs)}`;
-    }
-
-    function showBanner(text, ms = 2200) {
-      const el = document.getElementById('bannerMsg');
-      el.textContent = text;
-      el.style.display = 'block';
-      clearTimeout(showBanner._t);
-      showBanner._t = setTimeout(() => {
-        el.style.display = 'none';
-      }, ms);
-    }
-
-    function playBeep(freq = 880, duration = 0.22) {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime);
-        gain.gain.setValueAtTime(0.25, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + duration);
       } catch (e) {}
     }
 
-    function speakPhrase(text, onDone) {
+    function getTimer(id) {
+      if (!app.timers[id]) {
+        app.timers[id] = { running: false, startAt: 0, elapsed: 0, laps: [] };
+      }
+      return app.timers[id];
+    }
+
+    function getElapsed(id) {
+      const t = getTimer(id);
+      return t.running ? t.elapsed + (performance.now() - t.startAt) : t.elapsed;
+    }
+
+    function fmt(ms) {
+      const csTotal = Math.max(0, Math.floor(ms / 10));
+      const cs = csTotal % 100;
+      const secTotal = Math.floor(csTotal / 100);
+      const sec = secTotal % 60;
+      const min = Math.floor(secTotal / 60);
+      const p2 = (n) => String(n).padStart(2, '0');
+      return `${p2(min)}:${p2(sec)},${p2(cs)}`;
+    }
+
+    function toast(msg, ms = 2000) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.style.display = 'none'; }, ms);
+    }
+
+    function beep(freq = 900, dur = 0.2) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new Ctx();
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        g.gain.setValueAtTime(0.25, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function speak(text, done) {
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'de-DE';
-        utter.rate = 1.05;
-        let finished = false;
-        const doneOnce = () => {
-          if (!finished) {
-            finished = true;
-            if (onDone) onDone();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'de-DE';
+        let ended = false;
+        const finish = () => {
+          if (!ended) {
+            ended = true;
+            if (done) done();
           }
         };
-        utter.onend = doneOnce;
-        utter.onerror = doneOnce;
-        window.speechSynthesis.speak(utter);
-        setTimeout(doneOnce, 3500);
-      } else if (onDone) {
-        onDone();
+        u.onend = finish;
+        u.onerror = finish;
+        window.speechSynthesis.speak(u);
+        setTimeout(finish, 3000);
+      } else if (done) {
+        done();
       }
     }
 
-    function getStopwatches() {
-      return state.widgets
-        .filter((w) => w.type === 'stopwatch-small' || w.type === 'stopwatch-large')
+    function stopwatches() {
+      return app.tiles
+        .filter((t) => t.type === 'sw-small' || t.type === 'sw-large')
         .sort((a, b) => (a.num || 0) - (b.num || 0));
     }
 
-    function nextStopwatchNumber() {
-      const nums = getStopwatches().map((w) => w.num || 0);
+    function nextNum() {
+      const nums = stopwatches().map((t) => t.num || 0);
       return nums.length ? Math.max(...nums) + 1 : 1;
     }
 
-    /* Kollisionsprüfung damit Elemente nicht überlappen */
-    function collides(x, y, w, h, ignoreId = null) {
-      if (x < 0 || y < 0) return true;
-      return state.widgets.some((other) => {
-        if (other.id === ignoreId) return false;
-        return (
-          x < other.x + other.w &&
-          x + w > other.x &&
-          y < other.y + other.h &&
-          y + h > other.y
-        );
-      });
-    }
-
-    function findFreeSpot(w, h) {
-      for (let y = 1; y < 40; y++) {
-        for (let x = 0; x <= 24 - w; x++) {
-          if (!collides(x, y, w, h)) {
-            return { x, y };
-          }
-        }
-      }
-      return { x: 0, y: 1 };
-    }
-
-    /* Stoppuhr-Aktionen */
-    function startStopwatch(id) {
-      const t = ensureTimer(id);
+    function startSw(id) {
+      const t = getTimer(id);
       if (!t.running) {
         t.running = true;
-        t.startPerf = performance.now();
+        t.startAt = performance.now();
       }
     }
 
-    function stopStopwatch(id) {
-      const t = ensureTimer(id);
+    function stopSw(id) {
+      const t = getTimer(id);
       if (t.running) {
-        t.elapsedMs += performance.now() - t.startPerf;
+        t.elapsed += performance.now() - t.startAt;
         t.running = false;
-        t.startPerf = 0;
-        saveState();
+        t.startAt = 0;
+        saveApp();
       }
     }
 
-    function toggleStopwatch(id) {
-      const t = ensureTimer(id);
-      if (t.running) {
-        stopStopwatch(id);
-      } else {
-        startStopwatch(id);
-      }
-      renderWidgets();
+    function toggleSw(id) {
+      const t = getTimer(id);
+      if (t.running) stopSw(id);
+      else startSw(id);
+      render();
     }
 
-    function recordLap(id) {
-      const elapsed = getElapsedMs(id);
-      const t = ensureTimer(id);
+    function lapSw(id) {
+      const t = getTimer(id);
       t.laps = t.laps || [];
-      t.laps.push({
-        lapNum: t.laps.length + 1,
-        timeMs: elapsed,
-        recordedAt: Date.now()
-      });
-      saveState();
+      t.laps.push({ lap: t.laps.length + 1, ms: getElapsed(id) });
+      saveApp();
       renderRanking();
-      showBanner(`Runde ${t.laps.length} gestoppt: ${formatTime(elapsed)}`);
     }
 
-    function resetStopwatch(id) {
-      state.timers[id] = { running: false, startPerf: 0, elapsedMs: 0, laps: [] };
-      saveState();
-      renderWidgets();
+    function resetSw(id) {
+      app.timers[id] = { running: false, startAt: 0, elapsed: 0, laps: [] };
+      saveApp();
+      render();
     }
 
-    function startAllStopwatches() {
-      getStopwatches().forEach((sw) => startStopwatch(sw.id));
-      playBeep(920, 0.16);
-      showBanner('Alle Stoppuhren gestartet');
-      renderWidgets();
+    function startAll() {
+      stopwatches().forEach((s) => startSw(s.id));
+      beep(920, 0.16);
+      render();
     }
 
-    function stopAllStopwatches() {
-      getStopwatches().forEach((sw) => stopStopwatch(sw.id));
-      showBanner('Alle Stoppuhren gestoppt');
-      renderWidgets();
+    function stopAll() {
+      stopwatches().forEach((s) => stopSw(s.id));
+      render();
     }
 
-    function resetAllStopwatches() {
-      getStopwatches().forEach((sw) => resetStopwatch(sw.id));
-      showBanner('Alle Stoppuhren zurückgesetzt');
-    }
-
-    function startCustomStopwatches() {
-      const ids = state.selectedCustomIds;
-      if (!ids.length) {
-        showBanner('Keine beliebigen Stoppuhren in Einstellungen ausgewählt');
-        return;
-      }
-      ids.forEach((id) => {
-        if (state.widgets.some((w) => w.id === id)) startStopwatch(id);
+    function startCustom() {
+      app.customIds.forEach((id) => {
+        if (app.tiles.some((t) => t.id === id)) startSw(id);
       });
-      playBeep(920, 0.16);
-      showBanner('Ausgewählte Stoppuhren gestartet');
-      renderWidgets();
+      beep(920, 0.16);
+      render();
     }
 
-    function resetCustomStopwatches() {
-      const ids = state.selectedCustomIds;
-      if (!ids.length) {
-        showBanner('Keine beliebigen Stoppuhren in Einstellungen ausgewählt');
-        return;
-      }
-      ids.forEach((id) => {
-        if (state.widgets.some((w) => w.id === id)) resetStopwatch(id);
+    function resetCustom() {
+      app.customIds.forEach((id) => {
+        if (app.tiles.some((t) => t.id === id)) resetSw(id);
       });
-      showBanner('Ausgewählte Stoppuhren zurückgesetzt');
+      toast('Beliebige zurückgesetzt');
     }
 
-    function startWithDelay() {
-      const sec = Math.max(1, Number(state.delaySeconds) || 3);
-      showBanner(`Start in ${sec} Sekunden...`, sec * 1000);
-      setTimeout(() => {
-        startAllStopwatches();
-      }, sec * 1000);
+    function startDelay() {
+      const s = Math.max(1, Number(app.delaySec) || 3);
+      toast(`Start in ${s}s...`, s * 1000);
+      setTimeout(() => startAll(), s * 1000);
     }
 
-    /* Start bei „Los“ + Piepton (nicht schon bei „Fertig“) */
-    function startWithSignal() {
-      showBanner('Auf die Plätze... fertig...');
-      speakPhrase('Auf die Plätze, fertig', () => {
+    function startSignal() {
+      speak('Auf die Plätze, fertig', () => {
         setTimeout(() => {
-          speakPhrase('Los!', () => {
-            playBeep(1046, 0.25);
-            startAllStopwatches();
+          speak('Los!', () => {
+            beep(1050, 0.25);
+            startAll();
           });
-        }, 450);
+        }, 400);
       });
     }
 
-    /* SVG für Stoppuhr mit mitlaufendem Sekundenzeiger */
-    function buildStopwatchDialSVG(id) {
-      const ticks = [];
+    /* Stoppuhr mit Sekundenskala und Zeiger */
+    function swDialSvg(id) {
+      const marks = [];
       for (let i = 0; i < 60; i++) {
-        const angle = (i * 6) * Math.PI / 180;
-        const isMajor = i % 5 === 0;
-        const rOuter = 45;
-        const rInner = isMajor ? 39 : 42;
-        const x1 = 50 + rInner * Math.sin(angle);
-        const y1 = 50 - rInner * Math.cos(angle);
-        const x2 = 50 + rOuter * Math.sin(angle);
-        const y2 = 50 - rOuter * Math.cos(angle);
-        ticks.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#334155" stroke-width="${isMajor ? '1.8' : '0.9'}" />`);
+        const rad = (i * 6) * Math.PI / 180;
+        const major = i % 5 === 0;
+        const r1 = major ? 39 : 42.5;
+        const r2 = 45.5;
+        const x1 = 50 + r1 * Math.sin(rad);
+        const y1 = 50 - r1 * Math.cos(rad);
+        const x2 = 50 + r2 * Math.sin(rad);
+        const y2 = 50 - r2 * Math.cos(rad);
+        marks.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#374151" stroke-width="${major ? '1.6' : '0.8'}" />`);
       }
       return `
         <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="46" fill="#ffffff" stroke="#0f172a" stroke-width="2.5" />
-          ${ticks.join('')}
-          <line id="hand-${id}" x1="50" y1="50" x2="50" y2="12" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" />
-          <circle cx="50" cy="50" r="3" fill="#0f172a" />
+          <circle cx="50" cy="50" r="46.5" fill="#ffffff" stroke="#111827" stroke-width="2.2" />
+          ${marks.join('')}
+          <line id="needle-${id}" x1="50" y1="50" x2="50" y2="11" stroke="#dc2626" stroke-width="2" stroke-linecap="round" />
+          <circle cx="50" cy="50" r="3" fill="#111827" />
         </svg>
       `;
     }
 
-    /* SVG für Sekundenkreuz mit allen 60 Sekunden + 4 verschiedenfarbigen Zeigern */
-    function buildSecCrossSVG() {
-      const ticks = [];
+    /* Sekundenkreuz: alle 60 Sekunden + 4 verschiedene Zeiger */
+    function secCrossSvg() {
+      const marks = [];
       for (let i = 0; i < 60; i++) {
-        const angle = (i * 6) * Math.PI / 180;
-        const isMajor = i % 5 === 0;
-        const rOuter = 46;
-        const rInner = isMajor ? 39 : 42.5;
-        const x1 = 50 + rInner * Math.sin(angle);
-        const y1 = 50 - rInner * Math.cos(angle);
-        const x2 = 50 + rOuter * Math.sin(angle);
-        const y2 = 50 - rOuter * Math.cos(angle);
-        ticks.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#475569" stroke-width="${isMajor ? '1.6' : '0.8'}" />`);
+        const rad = (i * 6) * Math.PI / 180;
+        const major = i % 5 === 0;
+        const r1 = major ? 39 : 42.5;
+        const r2 = 46;
+        const x1 = 50 + r1 * Math.sin(rad);
+        const y1 = 50 - r1 * Math.cos(rad);
+        const x2 = 50 + r2 * Math.sin(rad);
+        const y2 = 50 - r2 * Math.cos(rad);
+        marks.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#374151" stroke-width="${major ? '1.6' : '0.8'}" />`);
       }
-
-      // 4 farbige Zeiger (z. B. 0s Rot, 15s Blau, 30s Grün, 45s Orange – oder versetzt wie im Schwimmbad)
       return `
         <svg viewBox="0 0 100 100" style="width:100%; height:100%; flex:1;" aria-label="Sekundenkreuz">
-          <circle cx="50" cy="50" r="46.5" fill="#ffffff" stroke="#0f172a" stroke-width="2" />
-          ${ticks.join('')}
-          <!-- Zeiger 1 (Rot - 0s) -->
-          <line x1="50" y1="50" x2="50" y2="11" stroke="#dc2626" stroke-width="2.3" stroke-linecap="round" />
-          <!-- Zeiger 2 (Blau - 15s) -->
-          <line x1="50" y1="50" x2="89" y2="50" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" />
-          <!-- Zeiger 3 (Grün - 30s) -->
-          <line x1="50" y1="50" x2="50" y2="89" stroke="#16a34a" stroke-width="2.3" stroke-linecap="round" />
-          <!-- Zeiger 4 (Orange - 45s) -->
-          <line x1="50" y1="50" x2="11" y2="50" stroke="#ea580c" stroke-width="2.3" stroke-linecap="round" />
-          <circle cx="50" cy="50" r="3.5" fill="#0f172a" />
+          <circle cx="50" cy="50" r="46.5" fill="#ffffff" stroke="#111827" stroke-width="2" />
+          ${marks.join('')}
+          <line x1="50" y1="50" x2="50" y2="10" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" />
+          <line x1="50" y1="50" x2="90" y2="50" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" />
+          <line x1="50" y1="50" x2="50" y2="90" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" />
+          <line x1="50" y1="50" x2="10" y2="50" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="50" cy="50" r="3.2" fill="#111827" />
         </svg>
       `;
     }
 
-    function renderWidgets() {
-      const canvas = document.getElementById('canvas');
-      const ghost = document.getElementById('snapGhost');
-      canvas.innerHTML = '';
-      canvas.appendChild(ghost);
+    function render() {
+      const board = document.getElementById('board');
+      board.innerHTML = '';
 
-      state.widgets.forEach((w) => {
+      app.tiles.forEach((tile) => {
         const el = document.createElement('div');
-        el.className = `widget widget-${w.type}`;
-        el.dataset.id = w.id;
-        el.style.left = `${w.x * GRID}px`;
-        el.style.top = `${w.y * GRID}px`;
-        el.style.width = `${w.w * GRID}px`;
-        el.style.height = `${w.h * GRID}px`;
+        el.className = `tile tile-${tile.type}`;
+        el.style.left = `${tile.x * DOT}px`;
+        el.style.top = `${tile.y * DOT}px`;
+        el.style.width = `${tile.w * DOT}px`;
+        el.style.height = `${tile.h * DOT}px`;
 
-        const delBtn = document.createElement('button');
-        delBtn.className = 'remove-btn';
-        delBtn.type = 'button';
-        delBtn.textContent = '−';
-        delBtn.title = 'Entfernen';
-        delBtn.addEventListener('click', (e) => {
+        const del = document.createElement('button');
+        del.className = 'del-dot';
+        del.type = 'button';
+        del.textContent = '−';
+        del.addEventListener('click', (e) => {
           e.stopPropagation();
-          state.widgets = state.widgets.filter((item) => item.id !== w.id);
-          state.selectedCustomIds = state.selectedCustomIds.filter((id) => id !== w.id);
-          saveState();
-          renderWidgets();
+          app.tiles = app.tiles.filter((x) => x.id !== tile.id);
+          app.customIds = app.customIds.filter((id) => id !== tile.id);
+          saveApp();
+          render();
         });
-        el.appendChild(delBtn);
+        el.appendChild(del);
 
-        if (w.type === 'stopwatch-small' || w.type === 'stopwatch-large') {
-          const t = ensureTimer(w.id);
-          const header = document.createElement('div');
-          header.className = 'sw-header';
+        if (tile.type === 'sw-small' || tile.type === 'sw-large') {
+          const t = getTimer(tile.id);
 
-          const badge = document.createElement('span');
-          badge.className = 'sw-num-badge';
-          badge.textContent = `#${w.num}`;
-
-          const nameInput = document.createElement('input');
-          nameInput.className = 'sw-name-input';
-          nameInput.type = 'text';
-          nameInput.value = w.name || `Stoppuhr ${w.num}`;
-          nameInput.title = 'Name bearbeiten';
-          nameInput.addEventListener('pointerdown', (e) => e.stopPropagation());
-          nameInput.addEventListener('change', (e) => {
-            w.name = e.target.value.trim() || `Stoppuhr ${w.num}`;
-            saveState();
+          const top = document.createElement('div');
+          top.className = 'sw-top';
+          const num = document.createElement('span');
+          num.className = 'sw-num';
+          num.textContent = `#${tile.num}`;
+          const nameInp = document.createElement('input');
+          nameInp.className = 'sw-name';
+          nameInp.type = 'text';
+          nameInp.value = tile.name || `Stoppuhr ${tile.num}`;
+          nameInp.addEventListener('pointerdown', (e) => e.stopPropagation());
+          nameInp.addEventListener('change', (e) => {
+            tile.name = e.target.value.trim() || `Stoppuhr ${tile.num}`;
+            saveApp();
             renderRanking();
           });
+          top.appendChild(num);
+          top.appendChild(nameInp);
+          el.appendChild(top);
 
-          header.appendChild(badge);
-          header.appendChild(nameInput);
-          el.appendChild(header);
+          const face = document.createElement('div');
+          face.className = 'sw-face';
+          face.innerHTML = swDialSvg(tile.id);
+          const timeLbl = document.createElement('div');
+          timeLbl.className = 'sw-time';
+          timeLbl.id = `time-${tile.id}`;
+          timeLbl.textContent = fmt(getElapsed(tile.id));
+          face.appendChild(timeLbl);
+          el.appendChild(face);
 
-          const dialWrap = document.createElement('div');
-          dialWrap.className = 'sw-dial-wrap';
-          dialWrap.innerHTML = buildStopwatchDialSVG(w.id);
+          const bottom = document.createElement('div');
+          bottom.className = 'sw-bottom';
 
-          const dig = document.createElement('div');
-          dig.className = 'sw-digital';
-          dig.id = `dig-${w.id}`;
-          dig.textContent = formatTime(getElapsedMs(w.id));
-          dialWrap.appendChild(dig);
-          el.appendChild(dialWrap);
-
-          const controls = document.createElement('div');
-          controls.className = 'sw-controls';
-
-          const startBtn = document.createElement('button');
-          startBtn.type = 'button';
-          startBtn.className = `sw-btn ${t.running ? 'running' : 'start-ready'}`;
-          startBtn.textContent = t.running ? '❚❚ Stopp' : '▶ Start';
-          startBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-          startBtn.addEventListener('click', (e) => {
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = `sw-action sw-toggle ${t.running ? 'is-running' : ''}`;
+          toggleBtn.textContent = t.running ? 'Stopp' : 'Start';
+          toggleBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+          toggleBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            toggleStopwatch(w.id);
+            toggleSw(tile.id);
           });
 
           const lapBtn = document.createElement('button');
           lapBtn.type = 'button';
-          lapBtn.className = 'sw-btn lap-btn';
+          lapBtn.className = 'sw-action';
           lapBtn.textContent = '⚑';
-          lapBtn.title = 'Rundenzeit speichern';
+          lapBtn.title = 'Runde';
           lapBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
           lapBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            recordLap(w.id);
+            lapSw(tile.id);
           });
 
-          const rstBtn = document.createElement('button');
-          rstBtn.type = 'button';
-          rstBtn.className = 'sw-btn reset-mini';
-          rstBtn.textContent = '↺';
-          rstBtn.title = 'Zurücksetzen';
-          rstBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-          rstBtn.addEventListener('click', (e) => {
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.className = 'sw-action';
+          resetBtn.textContent = 'Reset';
+          resetBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+          resetBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            resetStopwatch(w.id);
+            resetSw(tile.id);
           });
 
-          controls.appendChild(startBtn);
-          controls.appendChild(lapBtn);
-          controls.appendChild(rstBtn);
-          el.appendChild(controls);
-        } else if (w.type === 'ranking') {
+          bottom.appendChild(toggleBtn);
+          bottom.appendChild(lapBtn);
+          bottom.appendChild(resetBtn);
+          el.appendChild(bottom);
+        } else if (tile.type === 'clock') {
           el.innerHTML += `
-            <div class="sw-header"><span>🏆 Rangliste Stoppuhren</span><span style="font-size:11px; color:#64748b;">Sortiert #1→</span></div>
-            <div id="rankingBody" class="ranking-list"></div>
+            <div style="font-size:11px; font-weight:800;">Uhrzeit</div>
+            <div id="clockNow" class="clock-box">--:--</div>
           `;
-          el.prepend(delBtn);
-        } else if (w.type === 'sec-cross') {
+          el.prepend(del);
+        } else if (tile.type === 'sec-cross') {
           el.innerHTML += `
-            <div class="sw-header"><span>✚ Sekundenkreuz (60s)</span></div>
-            ${buildSecCrossSVG()}
+            <div style="font-size:11px; font-weight:800;">Sekundenkreuz</div>
+            ${secCrossSvg()}
           `;
-          el.prepend(delBtn);
-        } else if (w.type === 'clock') {
+          el.prepend(del);
+        } else if (tile.type === 'ranking') {
           el.innerHTML += `
-            <div class="sw-header"><span>🕒 Uhrzeit</span></div>
-            <div id="clockValue" class="clock-display">--:--</div>
+            <div style="font-size:11px; font-weight:800;">Rangliste Stoppuhren</div>
+            <div id="rankList" class="rank-body"></div>
           `;
-          el.prepend(delBtn);
-        } else if (w.type === 'plan') {
+          el.prepend(del);
+        } else if (tile.type === 'plan') {
+          const wrap = document.createElement('div');
+          wrap.className = 'plan-wrap';
           const box = document.createElement('div');
-          box.className = 'plan-box';
-          const preview = document.createElement('div');
-          preview.className = 'plan-preview';
-          if (w.imgData) {
-            preview.innerHTML = `<img src="${w.imgData}" alt="Plan" />`;
-          } else {
-            preview.textContent = 'Plan / Foto einfügen';
-          }
-          const fileInput = document.createElement('input');
-          fileInput.type = 'file';
-          fileInput.accept = 'image/*';
-          fileInput.style.fontSize = '11px';
-          fileInput.addEventListener('pointerdown', (e) => e.stopPropagation());
-          fileInput.addEventListener('change', (e) => {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-              w.imgData = reader.result;
-              saveState();
-              renderWidgets();
+          box.className = 'plan-img-box';
+          if (tile.img) box.innerHTML = `<img src="${tile.img}" alt="Plan" />`;
+          else box.textContent = 'Plan';
+          const inp = document.createElement('input');
+          inp.type = 'file';
+          inp.accept = 'image/*';
+          inp.style.fontSize = '10px';
+          inp.addEventListener('pointerdown', (e) => e.stopPropagation());
+          inp.addEventListener('change', (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => {
+              tile.img = r.result;
+              saveApp();
+              render();
             };
-            reader.readAsDataURL(file);
+            r.readAsDataURL(f);
           });
-          box.appendChild(preview);
-          box.appendChild(fileInput);
-          el.appendChild(box);
+          wrap.appendChild(box);
+          wrap.appendChild(inp);
+          el.appendChild(wrap);
         } else {
-          // Aktions-Buttons
-          const map = {
-            'btn-start-all': { label: '▶ Alle starten', fn: startAllStopwatches, bg: '#f0fdf4' },
-            'btn-stop-all': { label: '⏹ Alle stoppen', fn: stopAllStopwatches, bg: '#fef2f2' },
-            'btn-start-custom': { label: '★ Beliebige starten', fn: startCustomStopwatches, bg: '#eff6ff' },
-            'btn-reset-custom': { label: '↺ Beliebige Reset', fn: resetCustomStopwatches, bg: '#fff7ed' },
-            'btn-start-delay': { label: `⏳ Start (${state.delaySeconds}s)`, fn: startWithDelay, bg: '#f8fafc' },
-            'btn-start-signal': { label: '📣 Start Signal', fn: startWithSignal, bg: '#f8fafc' }
+          const cmds = {
+            'start-all': { label: 'Alle starten', fn: startAll },
+            'stop-all': { label: 'Alle stoppen', fn: stopAll },
+            'start-custom': { label: 'Beliebige starten', fn: startCustom },
+            'reset-custom': { label: 'Beliebige Reset', fn: resetCustom },
+            'start-delay': { label: `Start (${app.delaySec}s)`, fn: startDelay },
+            'start-signal': { label: 'Start Signal', fn: startSignal }
           };
-          const cfg = map[w.type] || { label: w.type, fn: () => {}, bg: '#fff' };
-          el.classList.add('action-tile');
-          el.style.background = cfg.bg;
-          el.textContent = cfg.label;
-          el.prepend(delBtn);
+          const c = cmds[tile.type] || { label: tile.type, fn: () => {} };
+          el.classList.add('cmd-tile');
+          el.textContent = c.label;
+          el.prepend(del);
           el.addEventListener('click', () => {
-            if (!state.editMode) cfg.fn();
+            if (!app.editing) c.fn();
           });
         }
 
-        attachDrag(el, w);
-        canvas.appendChild(el);
+        enableDrag(el, tile);
+        board.appendChild(el);
       });
 
       renderRanking();
-      updateLiveClocks();
+      tick();
     }
 
-    /* Rangliste sofort sortiert nach Stoppuhr-Nummer (#1, #2, #3...) */
     function renderRanking() {
-      const container = document.getElementById('rankingBody');
-      if (!container) return;
-
-      const sortedSw = getStopwatches();
+      const box = document.getElementById('rankList');
+      if (!box) return;
       const rows = [];
-
-      sortedSw.forEach((sw) => {
-        const t = ensureTimer(sw.id);
-        const laps = Array.isArray(t.laps) ? t.laps : [];
-        laps.forEach((lap) => {
+      stopwatches().forEach((sw) => {
+        const t = getTimer(sw.id);
+        (t.laps || []).forEach((l) => {
           rows.push({
             num: sw.num || 0,
             name: sw.name || `Stoppuhr ${sw.num}`,
-            lapNum: lap.lapNum,
-            timeMs: lap.timeMs
+            lap: l.lap,
+            ms: l.ms
           });
         });
       });
-
-      rows.sort((a, b) => (a.num - b.num) || (a.lapNum - b.lapNum));
-
+      rows.sort((a, b) => (a.num - b.num) || (a.lap - b.lap));
       if (!rows.length) {
-        container.innerHTML = `<div style="color:#64748b; padding:8px 4px;">Noch keine Rundenzeiten gestoppt (⚑ auf einer Stoppuhr drücken).</div>`;
+        box.innerHTML = `<div style="color:#6b7280; padding:4px;">Keine Rundenzeiten</div>`;
         return;
       }
-
-      container.innerHTML = rows.map((r) => `
-        <div class="ranking-row">
-          <span><strong>#${r.num} ${escapeHtml(r.name)}</strong> · Rd. ${r.lapNum}</span>
-          <strong>${formatTime(r.timeMs)}</strong>
+      box.innerHTML = rows.map((r) => `
+        <div class="rank-item">
+          <span><strong>#${r.num} ${esc(r.name)}</strong> · ${r.lap}</span>
+          <strong>${fmt(r.ms)}</strong>
         </div>
       `).join('');
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"');
+    function esc(s) {
+      return String(s).replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"');
     }
 
-    /* Drag & Drop mit exaktem Einrasten ins Punkteraster */
-    function attachDrag(el, widget) {
-      let startX = 0;
-      let startY = 0;
-      let origX = 0;
-      let origY = 0;
-      let dragging = false;
-      const ghost = document.getElementById('snapGhost');
+    function enableDrag(el, tile) {
+      let sx = 0, sy = 0, ox = 0, oy = 0, active = false;
 
       el.addEventListener('pointerdown', (e) => {
-        if (!state.editMode) return;
-        if (e.target.closest('.remove-btn') || e.target.tagName === 'INPUT') return;
+        if (!app.editing) return;
+        if (e.target.closest('.del-dot') || e.target.tagName === 'INPUT') return;
         e.preventDefault();
-        dragging = true;
-        startX = e.clientX;
-        startY = e.clientY;
-        origX = widget.x;
-        origY = widget.y;
+        active = true;
+        sx = e.clientX;
+        sy = e.clientY;
+        ox = tile.x;
+        oy = tile.y;
         el.classList.add('dragging');
         el.setPointerCapture(e.pointerId);
-
-        ghost.style.display = 'block';
-        ghost.style.width = `${widget.w * GRID}px`;
-        ghost.style.height = `${widget.h * GRID}px`;
-        ghost.style.left = `${widget.x * GRID}px`;
-        ghost.style.top = `${widget.y * GRID}px`;
       });
 
       el.addEventListener('pointermove', (e) => {
-        if (!dragging) return;
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-
-        const curPxX = Math.max(0, origX * GRID + dx);
-        const curPxY = Math.max(0, origY * GRID + dy);
-        el.style.left = `${curPxX}px`;
-        el.style.top = `${curPxY}px`;
-
-        const snapX = Math.max(0, Math.round(curPxX / GRID));
-        const snapY = Math.max(0, Math.round(curPxY / GRID));
-
-        if (!collides(snapX, snapY, widget.w, widget.h, widget.id)) {
-          ghost.style.left = `${snapX * GRID}px`;
-          ghost.style.top = `${snapY * GRID}px`;
-          ghost.style.borderColor = '#2563eb';
-        } else {
-          ghost.style.borderColor = '#dc2626';
-        }
+        if (!active) return;
+        const nx = Math.max(0, ox * DOT + (e.clientX - sx));
+        const ny = Math.max(0, oy * DOT + (e.clientY - sy));
+        el.style.left = `${nx}px`;
+        el.style.top = `${ny}px`;
       });
 
-      const finishDrag = () => {
-        if (!dragging) return;
-        dragging = false;
+      const end = () => {
+        if (!active) return;
+        active = false;
         el.classList.remove('dragging');
-        ghost.style.display = 'none';
-
-        const curPxX = parseFloat(el.style.left) || 0;
-        const curPxY = parseFloat(el.style.top) || 0;
-        const snapX = Math.max(0, Math.round(curPxX / GRID));
-        const snapY = Math.max(0, Math.round(curPxY / GRID));
-
-        if (!collides(snapX, snapY, widget.w, widget.h, widget.id)) {
-          widget.x = snapX;
-          widget.y = snapY;
-          saveState();
-        } else {
-          showBanner('Platz bereits belegt – zurückgesetzt');
-        }
-        renderWidgets();
+        const px = parseFloat(el.style.left) || 0;
+        const py = parseFloat(el.style.top) || 0;
+        tile.x = Math.max(0, Math.round(px / DOT));
+        tile.y = Math.max(0, Math.round(py / DOT));
+        saveApp();
+        render();
       };
 
-      el.addEventListener('pointerup', finishDrag);
-      el.addEventListener('pointercancel', finishDrag);
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
     }
 
-    /* Live-Update für Zeiger, Digitalzeit & Uhrzeit */
-    function updateLiveClocks() {
+    function tick() {
       const now = new Date();
-      const clockEl = document.getElementById('clockValue');
-      if (clockEl) {
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
-        clockEl.textContent = `${hh}:${mm}`;
+      const clk = document.getElementById('clockNow');
+      if (clk) {
+        clk.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       }
 
-      getStopwatches().forEach((sw) => {
-        const elapsed = getElapsedMs(sw.id);
-        const dig = document.getElementById(`dig-${sw.id}`);
-        if (dig) dig.textContent = formatTime(elapsed);
-
-        const hand = document.getElementById(`hand-${sw.id}`);
-        if (hand) {
-          // Mitlaufender Sekundenzeiger (6 Grad pro Sekunde inkl. Bruchteile)
-          const deg = ((elapsed / 1000) * 6) % 360;
-          hand.setAttribute('transform', `rotate(${deg.toFixed(2)} 50 50)`);
+      stopwatches().forEach((sw) => {
+        const ms = getElapsed(sw.id);
+        const lbl = document.getElementById(`time-${sw.id}`);
+        if (lbl) lbl.textContent = fmt(ms);
+        const needle = document.getElementById(`needle-${sw.id}`);
+        if (needle) {
+          const deg = ((ms / 1000) * 6) % 360;
+          needle.setAttribute('transform', `rotate(${deg.toFixed(2)} 50 50)`);
         }
       });
 
-      requestAnimationFrame(updateLiveClocks);
+      requestAnimationFrame(tick);
     }
 
-    /* Bearbeitungsmodus & Modals */
-    function setEditMode(active) {
-      state.editMode = active;
-      document.body.classList.toggle('edit-mode', active);
-      document.getElementById('editToggleBtn').style.display = active ? 'none' : 'inline-flex';
-      document.getElementById('confirmLayoutBtn').style.display = active ? 'inline-flex' : 'none';
-      if (active) {
-        showBanner('Bearbeitungsmodus aktiv: ziehen, löschen (−) oder hinzufügen (+)');
-      } else {
-        saveState();
-        showBanner('Layout gespeichert');
-      }
-    }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-    function openModal(id) {
-      document.getElementById(id).classList.add('open');
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('open');
-    }
-
-    function addWidget(type) {
+    function addTile(type) {
       const sizes = {
-        'stopwatch-small': { w: 4, h: 4 },
-        'stopwatch-large': { w: 5, h: 5 },
-        'ranking': { w: 6, h: 8 },
-        'sec-cross': { w: 5, h: 5 },
-        'plan': { w: 4, h: 5 },
-        'clock': { w: 4, h: 3 },
-        'btn-start-all': { w: 3, h: 2 },
-        'btn-stop-all': { w: 3, h: 2 },
-        'btn-start-custom': { w: 3, h: 2 },
-        'btn-reset-custom': { w: 3, h: 2 },
-        'btn-start-delay': { w: 3, h: 2 },
-        'btn-start-signal': { w: 3, h: 2 }
+        'sw-small': [6, 6],
+        'sw-large': [8, 8],
+        'ranking': [9, 12],
+        'sec-cross': [7, 7],
+        'clock': [7, 4],
+        'plan': [8, 12],
+        'start-all': [5, 3],
+        'stop-all': [5, 3],
+        'start-custom': [5, 3],
+        'reset-custom': [5, 3],
+        'start-delay': [5, 3],
+        'start-signal': [5, 3]
       };
-      const sz = sizes[type] || { w: 4, h: 3 };
-      const spot = findFreeSpot(sz.w, sz.h);
+      const [w, h] = sizes[type] || [6, 5];
       const id = `${type}-${Date.now()}`;
-      const item = { id, type, x: spot.x, y: spot.y, w: sz.w, h: sz.h };
+      const item = { id, type, x: 2, y: 2, w, h };
 
-      if (type === 'stopwatch-small' || type === 'stopwatch-large') {
-        const num = nextStopwatchNumber();
-        item.num = num;
-        item.name = `Stoppuhr ${num}`;
-        ensureTimer(id);
+      if (type === 'sw-small' || type === 'sw-large') {
+        const n = nextNum();
+        item.num = n;
+        item.name = `Stoppuhr ${n}`;
+        getTimer(id);
       }
 
-      state.widgets.push(item);
-      saveState();
+      app.tiles.push(item);
+      saveApp();
       closeModal('addModal');
-      renderWidgets();
+      render();
     }
 
-    function openSettingsModal() {
-      const listEl = document.getElementById('customStopwatchList');
-      const sws = getStopwatches();
-      document.getElementById('delaySecondsInput').value = state.delaySeconds;
-
-      if (!sws.length) {
-        listEl.innerHTML = `<p style="font-size:13px; color:#64748b;">Keine Stoppuhren vorhanden.</p>`;
-      } else {
-        listEl.innerHTML = sws.map((sw) => {
-          const checked = state.selectedCustomIds.includes(sw.id) ? 'checked' : '';
-          return `
-            <div class="custom-sw-item">
-              <label>
-                <input type="checkbox" data-sw-check="${sw.id}" ${checked} />
-                <span>#${sw.num}</span>
-              </label>
-              <input type="text" data-sw-name="${sw.id}" value="${escapeHtml(sw.name || `Stoppuhr ${sw.num}`)}" style="flex:2; padding:5px 8px; border:1.5px solid #94a3b8; border-radius:7px; font-weight:700;" />
-            </div>
-          `;
-        }).join('');
-
-        listEl.querySelectorAll('[data-sw-check]').forEach((cb) => {
-          cb.addEventListener('change', (e) => {
-            const id = e.target.getAttribute('data-sw-check');
-            if (e.target.checked) {
-              if (!state.selectedCustomIds.includes(id)) state.selectedCustomIds.push(id);
-            } else {
-              state.selectedCustomIds = state.selectedCustomIds.filter((x) => x !== id);
-            }
-            saveState();
-          });
-        });
-
-        listEl.querySelectorAll('[data-sw-name]').forEach((inp) => {
-          inp.addEventListener('input', (e) => {
-            const id = e.target.getAttribute('data-sw-name');
-            const target = state.widgets.find((w) => w.id === id);
-            if (target) {
-              target.name = e.target.value;
-              saveState();
-              renderWidgets();
-            }
-          });
-        });
-      }
-
-      openModal('settingsModal');
-    }
-
-    document.getElementById('editToggleBtn').addEventListener('click', () => setEditMode(true));
-    document.getElementById('confirmLayoutBtn').addEventListener('click', () => setEditMode(false));
-    document.getElementById('addWidgetBtn').addEventListener('click', () => openModal('addModal'));
-    document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
-    document.getElementById('resetAllBtn').addEventListener('click', resetAllStopwatches);
-
-    document.getElementById('delaySecondsInput').addEventListener('change', (e) => {
-      state.delaySeconds = Math.max(1, Math.min(30, Number(e.target.value) || 3));
-      saveState();
-      renderWidgets();
+    document.getElementById('btnEdit').addEventListener('click', () => {
+      app.editing = true;
+      document.body.classList.add('editing');
+      document.getElementById('btnEdit').style.display = 'none';
+      document.getElementById('btnDone').style.display = 'inline-flex';
     });
 
-    loadState();
-    renderWidgets();
+    document.getElementById('btnDone').addEventListener('click', () => {
+      app.editing = false;
+      document.body.classList.remove('editing');
+      document.getElementById('btnDone').style.display = 'none';
+      document.getElementById('btnEdit').style.display = 'inline-flex';
+      saveApp();
+    });
+
+    document.getElementById('btnAdd').addEventListener('click', () => openModal('addModal'));
+
+    document.getElementById('btnSettings').addEventListener('click', () => {
+      const box = document.getElementById('customList');
+      document.getElementById('delayInput').value = app.delaySec;
+      const list = stopwatches();
+      box.innerHTML = list.map((sw) => {
+        const chk = app.customIds.includes(sw.id) ? 'checked' : '';
+        return `
+          <div class="custom-row">
+            <input type="checkbox" data-chk="${sw.id}" ${chk} />
+            <strong style="font-size:12px;">#${sw.num}</strong>
+            <input type="text" data-nm="${sw.id}" value="${esc(sw.name || `Stoppuhr ${sw.num}`)}" style="flex:1; padding:4px 6px; border:1px solid #9ca3af; border-radius:6px; font-weight:700;" />
+          </div>
+        `;
+      }).join('');
+
+      box.querySelectorAll('[data-chk]').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const id = e.target.getAttribute('data-chk');
+          if (e.target.checked) {
+            if (!app.customIds.includes(id)) app.customIds.push(id);
+          } else {
+            app.customIds = app.customIds.filter((x) => x !== id);
+          }
+          saveApp();
+        });
+      });
+
+      box.querySelectorAll('[data-nm]').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          const id = e.target.getAttribute('data-nm');
+          const t = app.tiles.find((x) => x.id === id);
+          if (t) {
+            t.name = e.target.value;
+            saveApp();
+            render();
+          }
+        });
+      });
+
+      openModal('settingsModal');
+    });
+
+    document.getElementById('delayInput').addEventListener('change', (e) => {
+      app.delaySec = Math.max(1, Math.min(30, Number(e.target.value) || 3));
+      saveApp();
+      render();
+    });
+
+    loadApp();
+    render();
   </script>
 </body>
 </html>
