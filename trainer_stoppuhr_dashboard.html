@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Trainer-Stoppuhr Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --grid-size: 32px;
+        }
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #ffffff;
+        }
+        .font-mono-num {
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        /* Dezentes Punkteraster (Dot-Grid) wie in der Skizze */
+        .dot-grid {
+            background-color: #ffffff;
+            background-image: radial-gradient(#d1d5db 1.8px, transparent 1.8px);
+            background-size: var(--grid-size) var(--grid-size);
+            background-position: 16px 16px;
+        }
+        /* Wackel-Animation im Bearbeitungsmodus (iPhone-Style) */
+        @keyframes jiggle {
+            0%   { transform: rotate(-0.8deg) translateY(-1px); }
+            50%  { transform: rotate(0.8deg) translateY(1px); }
+            100% { transform: rotate(-0.8deg) translateY(-1px); }
+        }
+        .editing .widget-card:not(.dragging) {
+            animation: jiggle 0.32s infinite ease-in-out;
+        }
+        .editing .widget-card:nth-child(2n):not(.dragging) {
+            animation-delay: -0.14s;
+        }
+        .editing .widget-card:nth-child(3n):not(.dragging) {
+            animation-delay: -0.22s;
+        }
+        .widget-card {
+            position: absolute;
+            touch-action: none;
+            transition: box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        .widget-card.dragging {
+            z-index: 999 !important;
+            box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.25) !important;
+            transform: scale(1.03);
+            cursor: grabbing !important;
+            animation: none !important;
+        }
+        .editing .widget-card {
+            cursor: grab;
+        }
+        .delete-badge {
+            display: none;
+        }
+        .editing .delete-badge {
+            display: flex;
+        }
+        /* Schöne Scrollbar für Rangliste & Modals */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        input[type="text"], input[type="number"] {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        /* Countdown Overlay Animation */
+        @keyframes popIn {
+            0% { transform: scale(0.6); opacity: 0; }
+            40% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-in {
+            animation: popIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden text-slate-900">
+
+    <!-- Obere Toolbar -->
+    <header class="h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-5 flex items-center justify-between z-40 shrink-0 shadow-sm">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Oberflächen-Umschalter (Vorbereitung für 1: Stoppuhr, 2: Intervalle, 3: Musik) -->
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm font-semibold shadow-sm" title="Oberfläche 1: Stoppuhr">1. Stoppuhr</button>
+                <button onclick="showToast('Oberfläche 2 (Intervall-Timer) bauen wir im nächsten Schritt dazu!')" class="px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 text-sm font-medium transition hidden sm:inline-flex">2. Intervalle</button>
+                <button onclick="showToast('Oberfläche 3 (Musik & Taktgeber) bauen wir danach dazu!')" class="px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 text-sm font-medium transition hidden sm:inline-flex">3. Musik</button>
+            </div>
+            <span id="edit-mode-hint" class="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+                Bearbeitungsmodus aktiv – Ziehe Elemente auf dem Raster
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Nur im Bearbeitungsmodus sichtbar: + Button -->
+            <button id="btn-add-widget" onclick="openAddModal()" class="hidden items-center gap-1.5 h-11 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-sm shadow-sm transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                <span>Hinzufügen</span>
+            </button>
+
+            <!-- Immer sichtbar: Einstellungen -->
+            <button onclick="openSettingsModal()" class="h-11 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-semibold text-sm flex items-center gap-1.5 border border-slate-200 transition" title="Einstellungen">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span class="hidden sm:inline">Einstellungen</span>
+            </button>
+
+            <!-- Bearbeiten / Bestätigen (Grüner Haken) -->
+            <button id="btn-toggle-edit" onclick="toggleEditMode()" class="h-11 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold text-sm flex items-center gap-1.5 shadow-sm transition">
+                <svg id="icon-edit" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"/></svg>
+                <svg id="icon-done" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                <span id="label-edit">Bearbeiten</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Hauptfläche: Scrollbares Punkteraster (Dot-Grid) -->
+    <main id="canvas-wrapper" class="relative flex-1 overflow-auto dot-grid">
+        <div id="board" class="relative min-w-[1280px] min-h-[820px] w-full h-full">
+            <!-- Widgets werden dynamisch hier gerendert -->
+        </div>
+    </main>
+
+    <!-- Countdown / Startsignal Overlay -->
+    <div id="countdown-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] hidden items-center justify-center pointer-events-none">
+        <div id="countdown-number" class="text-[110px] sm:text-[150px] font-extrabold text-white drop-shadow-2xl font-mono-num pop-in">3</div>
+    </div>
+
+    <!-- Modal: Neues Widget hinzufügen -->
+    <div id="modal-add" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeAddModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Widget hinzufügen</h2>
+                    <p class="text-xs text-slate-500">Tippe auf ein Element, um es auf dem Punkteraster zu platzieren.</p>
+                </div>
+                <button onclick="closeAddModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto custom-scroll grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <button onclick="addWidget('stopwatch_sm')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-sm">⏱</div>
+                    <div><div class="font-bold text-sm">Stoppuhr klein</div><div class="text-xs text-slate-500">192 × 224 px</div></div>
+                </button>
+                <button onclick="addWidget('stopwatch_lg')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg">⏱</div>
+                    <div><div class="font-bold text-sm">Stoppuhr groß</div><div class="text-xs text-slate-500">256 × 288 px</div></div>
+                </button>
+                <button onclick="addWidget('ranking')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-lg">🏆</div>
+                    <div><div class="font-bold text-sm">Rangliste</div><div class="text-xs text-slate-500">Zwischenzeiten live</div></div>
+                </button>
+                <button onclick="addWidget('btn_all')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">▶</div>
+                    <div><div class="font-bold text-sm">Alle starten/stopp</div><div class="text-xs text-slate-500">100% synchron</div></div>
+                </button>
+                <button onclick="addWidget('btn_selected')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">✓▶</div>
+                    <div><div class="font-bold text-sm">Beliebige starten</div><div class="text-xs text-slate-500">Aus Einstellungen</div></div>
+                </button>
+                <button onclick="addWidget('btn_signal')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center font-bold">📢</div>
+                    <div><div class="font-bold text-sm">Start mit Signal</div><div class="text-xs text-slate-500">Sprache + Piepton</div></div>
+                </button>
+                <button onclick="addWidget('btn_delay')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-orange-500 text-white flex items-center justify-center font-bold">⏳</div>
+                    <div><div class="font-bold text-sm">Mit Verzögerung</div><div class="text-xs text-slate-500">Countdown-Start</div></div>
+                </button>
+                <button onclick="addWidget('cross')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-cyan-600 text-white flex items-center justify-center font-bold">✚</div>
+                    <div><div class="font-bold text-sm">Sekundenkreuz</div><div class="text-xs text-slate-500">Schwimmbad-Uhr</div></div>
+                </button>
+                <button onclick="addWidget('clock')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-slate-700 text-white flex items-center justify-center font-bold">🕒</div>
+                    <div><div class="font-bold text-sm">Uhrzeit</div><div class="text-xs text-slate-500">Digital HH:MM:SS</div></div>
+                </button>
+                <button onclick="addWidget('plan')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold">📋</div>
+                    <div><div class="font-bold text-sm">Plan / Foto</div><div class="text-xs text-slate-500">Bild hochladen</div></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Einstellungen -->
+    <div id="modal-settings" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeSettingsModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-900">Einstellungen</h2>
+                <button onclick="closeSettingsModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto custom-scroll space-y-6">
+                <!-- Beliebige Stoppuhren Auswahl -->
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Auswahl für „Beliebige starten“</h3>
+                    <p class="text-xs text-slate-500 mb-3">Wähle die Stoppuhren aus, die beim Tippen auf den Knopf „Beliebige starten“ synchron gestartet/gestoppt werden:</p>
+                    <div id="settings-sw-list" class="grid grid-cols-2 gap-2"></div>
+                </div>
+
+                <!-- Verzögerung in Sekunden -->
+                <div class="border-t border-slate-100 pt-5">
+                    <label class="block text-sm font-bold text-slate-800 mb-1">Start-Verzögerung (Sekunden)</label>
+                    <p class="text-xs text-slate-500 mb-2">Countdown-Dauer für den Knopf „Start mit Verzögerung“.</p>
+                    <input id="settings-delay" type="number" min="1" max="30" value="3" class="w-28 h-11 px-3 rounded-xl border border-slate-300 font-bold text-center text-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- Layout zurücksetzen -->
+                <div class="border-t border-slate-100 pt-5 flex items-center justify-between gap-4">
+                    <div>
+                        <div class="text-sm font-bold text-slate-800">Standard-Layout wiederherstellen</div>
+                        <div class="text-xs text-slate-500">Setzt Positionen und Widgets auf den Anfangszustand zurück.</div>
+                    </div>
+                    <button onclick="resetLayout()" class="px-4 h-11 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs border border-rose-200 transition shrink-0">Zurücksetzen</button>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button onclick="saveSettingsFromModal()" class="h-11 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition">Speichern</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Stoppuhr umbenennen -->
+    <div id="modal-rename" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeRenameModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 space-y-4">
+            <h2 class="text-lg font-bold text-slate-900">Stoppuhr benennen</h2>
+            <input id="rename-input" type="text" placeholder="z.B. Gruppe A / Lukas" class="w-full h-12 px-4 rounded-xl border border-slate-300 text-base font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeRenameModal()" class="h-11 px-4 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm">Abbrechen</button>
+                <button onclick="confirmRename()" class="h-11 px-5 rounded-xl bg-blue-600 text-white font-semibold text-sm">Speichern</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Benachrichtigung -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold z-[120] opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+    <!-- Versteckter File-Input für Plan/Foto -->
+    <input id="plan-file-input" type="file" accept="image/*" class="hidden">
+
+    <script>
+        /* =========================================================
+           KONSTANTEN & ZUSTAND (STATE)
+           ========================================================= */
+        const GRID = 32;
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v1';
+
+        const WIDGET_SIZES = {
+            stopwatch_sm: { w: 192, h: 224 },
+            stopwatch_lg: { w: 256, h: 288 },
+            ranking:      { w: 288, h: 352 },
+            btn_all:      { w: 160, h: 96  },
+            btn_selected: { w: 160, h: 96  },
+            btn_signal:   { w: 160, h: 96  },
+            btn_delay:    { w: 160, h: 96  },
+            cross:        { w: 224, h: 224 },
+            clock:        { w: 224, h: 96  },
+            plan:         { w: 288, h: 320 }
+        };
+
+        let state = {
+            widgets: [],
+            laps: [],          // { id, swId, swLabel, lapTime, totalTime, createdAt }
+            selectedSwIds: [], // Für "Beliebige starten"
+            delaySeconds: 3,
+            nextSwNumber: 1,
+            planImages: {}     // widgetId -> dataUrl
+        };
+
+        // Laufzeit-Daten für Stoppuhren (hochpräzise über performance.now())
+        // swRuntime[widgetId] = { running: bool, startPerf: number, elapsed: number, lastLapTotal: number }
+        const swRuntime = {};
+        let isEditing = false;
+        let rankingMode = 'sorted'; // 'sorted' | 'grouped'
+        let renameTargetId = null;
+        let uploadTargetId = null;
+        let audioCtx = null;
+
+        /* =========================================================
+           STANDARD-LAYOUT
+           ========================================================= */
+        function getDefaultState() {
+            return {
+                widgets: [
+                    { id: 'sw_1', type: 'stopwatch_lg', x: 32,  y: 32,  w: 256, h: 288, swNum: 1, label: 'Stoppuhr 1' },
+                    { id: 'sw_2', type: 'stopwatch_sm', x: 320, y: 32,  w: 192, h: 224, swNum: 2, label: 'Stoppuhr 2' },
+                    { id: 'sw_3', type: 'stopwatch_sm', x: 544, y: 32,  w: 192, h: 224, swNum: 3, label: 'Stoppuhr 3' },
+                    { id: 'rank_1', type: 'ranking',    x: 768, y: 32,  w: 288, h: 352 },
+                    { id: 'clock_1', type: 'clock',     x: 32,  y: 352, w: 224, h: 96  },
+                    { id: 'cross_1', type: 'cross',     x: 288, y: 288, w: 224, h: 224 },
+                    { id: 'plan_1', type: 'plan',       x: 768, y: 416, w: 288, h: 288 },
+                    { id: 'b_all', type: 'btn_all',     x: 32,  y: 480, w: 160, h: 96  },
+                    { id: 'b_sel', type: 'btn_selected',x: 224, y: 544, w: 160, h: 96  },
+                    { id: 'b_sig', type: 'btn_signal',  x: 416, y: 544, w: 160, h: 96  },
+                    { id: 'b_del', type: 'btn_delay',   x: 544, y: 288, w: 160, h: 96  }
+                ],
+                laps: [],
+                selectedSwIds: ['sw_1', 'sw_2'],
+                delaySeconds: 3,
+                nextSwNumber: 4,
+                planImages: {}
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = Object.assign(getDefaultState(), parsed);
+                } else {
+                    state = getDefaultState();
+                }
+            } catch (e) {
+                console.warn('Konnte Zustand nicht laden:', e);
+                state = getDefaultState();
+            }
+            // Runtime-Einträge sicherstellen
+            state.widgets.forEach(w => {
+                if (isStopwatch(w.type) && !swRuntime[w.id]) {
+                    swRuntime[w.id] = { running: false, startPerf: 0, elapsed: 0, lastLapTotal: 0 };
+                }
+            });
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Speicherlimit erreicht oder Fehler:', e);
+            }
+        }
+
+        function isStopwatch(type) {
+            return type === 'stopwatch_sm' || type === 'stopwatch_lg';
+        }
+
+        /* =========================================================
+           AUDIO & SPRACHAUSGABE
+           ========================================================= */
+        function playBeep(freq = 880, duration = 0.18) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function speakText(text) {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const u = new SpeechSynthesisUtterance(text);
+                    u.lang = 'de-DE';
+                    u.rate = 1.05;
+                    window.speechSynthesis.speak(u);
+                }
+            } catch (e) {}
+        }
+
+        /* =========================================================
+           HILFSFUNKTIONEN & FORMATIERUNG
+           ========================================================= */
+        function formatTime(ms) {
+            const totalCentis = Math.floor(ms / 10);
+            const centis = totalCentis % 100;
+            const totalSeconds = Math.floor(totalCentis / 100);
+            const seconds = totalSeconds % 60;
+            const minutes = Math.floor(totalSeconds / 60);
+            return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(centis).padStart(2, '0')}`;
+        }
+
+        function getSwTime(id, nowPerf = performance.now()) {
+            const r = swRuntime[id];
+            if (!r) return 0;
+            return r.running ? r.elapsed + (nowPerf - r.startPerf) : r.elapsed;
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0');
+            el.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('opacity-100');
+                el.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        /* =========================================================
+           SYNCHRONISIERTE STOPPUHR-AKTIONEN
+           ========================================================= */
+        function toggleStopwatch(id) {
+            if (isEditing) return;
+            const r = swRuntime[id];
+            if (!r) return;
+            const now = performance.now();
+            if (r.running) {
+                r.elapsed += now - r.startPerf;
+                r.running = false;
+            } else {
+                r.startPerf = now;
+                r.running = true;
+            }
+            updateStopwatchButtonUI(id);
+        }
+
+        function resetStopwatch(id) {
+            if (isEditing) return;
+            const r = swRuntime[id];
+            if (!r) return;
+            r.running = false;
+            r.elapsed = 0;
+            r.startPerf = 0;
+            r.lastLapTotal = 0;
+            updateStopwatchButtonUI(id);
+            updateStopwatchDisplay(id, performance.now());
+        }
+
+        function lapStopwatch(id) {
+            if (isEditing) return;
+            const r = swRuntime[id];
+            const w = state.widgets.find(x => x.id === id);
+            if (!r || !w) return;
+            const total = getSwTime(id);
+            if (total <= 0) return;
+            const lapTime = total - r.lastLapTotal;
+            r.lastLapTotal = total;
+            state.laps.push({
+                id: 'lap_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                swId: id,
+                swNum: w.swNum,
+                swLabel: w.label || `Stoppuhr ${w.swNum}`,
+                lapTime,
+                totalTime: total,
+                createdAt: Date.now()
+            });
+            saveState();
+            renderAllRankings();
+            showToast(`Runde gespeichert: ${formatTime(lapTime)} (${w.label})`);
+        }
+
+        function startStopAll(forceStart = false) {
+            if (isEditing) return;
+            const sws = state.widgets.filter(w => isStopwatch(w.type));
+            if (sws.length === 0) return;
+            const anyRunning = sws.some(w => swRuntime[w.id]?.running);
+            const shouldStart = forceStart ? true : !anyRunning;
+            const syncNow = performance.now(); // Absolut synchroner Zeitstempel!
+            sws.forEach(w => {
+                const r = swRuntime[w.id];
+                if (!r) return;
+                if (shouldStart && !r.running) {
+                    r.startPerf = syncNow;
+                    r.running = true;
+                } else if (!shouldStart && r.running) {
+                    r.elapsed += syncNow - r.startPerf;
+                    r.running = false;
+                }
+                updateStopwatchButtonUI(w.id);
+            });
+            showToast(shouldStart ? 'Alle Stoppuhren synchron gestartet!' : 'Alle Stoppuhren synchron gestoppt!');
+        }
+
+        function startStopSelected() {
+            if (isEditing) return;
+            const targets = state.widgets.filter(w => isStopwatch(w.type) && state.selectedSwIds.includes(w.id));
+            if (targets.length === 0) {
+                showToast('Bitte wähle in den Einstellungen erst Stoppuhren aus.');
+                openSettingsModal();
+                return;
+            }
+            const anyRunning = targets.some(w => swRuntime[w.id]?.running);
+            const syncNow = performance.now();
+            targets.forEach(w => {
+                const r = swRuntime[w.id];
+                if (!r) return;
+                if (!anyRunning && !r.running) {
+                    r.startPerf = syncNow;
+                    r.running = true;
+                } else if (anyRunning && r.running) {
+                    r.elapsed += syncNow - r.startPerf;
+                    r.running = false;
+                }
+                updateStopwatchButtonUI(w.id);
+            });
+            showToast(!anyRunning ? `${targets.length} ausgewählte gestartet!` : `${targets.length} ausgewählte gestoppt!`);
+        }
+
+        let countdownActive = false;
+        function startWithSignal() {
+            if (isEditing || countdownActive) return;
+            countdownActive = true;
+            speakText('Auf die Plätze, fertig, los!');
+            const overlay = document.getElementById('countdown-overlay');
+            const numEl = document.getElementById('countdown-number');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+
+            const steps = ['Achtung', 'Fertig', 'LOS!'];
+            let i = 0;
+            numEl.textContent = steps[0];
+            playBeep(520, 0.14);
+
+            const iv = setInterval(() => {
+                i++;
+                if (i < steps.length) {
+                    numEl.textContent = steps[i];
+                    numEl.classList.remove('pop-in');
+                    void numEl.offsetWidth;
+                    numEl.classList.add('pop-in');
+                    if (i === 2) {
+                        playBeep(1040, 0.35);
+                        startStopAll(true);
+                    } else {
+                        playBeep(520, 0.14);
+                    }
+                } else {
+                    clearInterval(iv);
+                    overlay.classList.add('hidden');
+                    overlay.classList.remove('flex');
+                    countdownActive = false;
+                }
+            }, 950);
+        }
+
+        function startWithDelay() {
+            if (isEditing || countdownActive) return;
+            countdownActive = true;
+            let count = Math.max(1, parseInt(state.delaySeconds, 10) || 3);
+            const overlay = document.getElementById('countdown-overlay');
+            const numEl = document.getElementById('countdown-number');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            numEl.textContent = count;
+            playBeep(600, 0.12);
+
+            const iv = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    numEl.textContent = count;
+                    numEl.classList.remove('pop-in');
+                    void numEl.offsetWidth;
+                    numEl.classList.add('pop-in');
+                    playBeep(600, 0.12);
+                } else {
+                    clearInterval(iv);
+                    numEl.textContent = 'LOS!';
+                    playBeep(1040, 0.35);
+                    startStopAll(true);
+                    setTimeout(() => {
+                        overlay.classList.add('hidden');
+                        overlay.classList.remove('flex');
+                        countdownActive = false;
+                    }, 550);
+                }
+            }, 1000);
+        }
+
+        /* =========================================================
+           RENDERING DER WIDGETS
+           ========================================================= */
+        function renderBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+
+            state.widgets.forEach(w => {
+                const el = document.createElement('div');
+                el.id = 'widget-' + w.id;
+                el.dataset.id = w.id;
+                el.className = 'widget-card rounded-3xl bg-white border-2 border-slate-900/10 shadow-[0_8px_24px_-6px_rgba(15,23,42,0.12)] flex flex-col overflow-visible';
+                el.style.left = w.x + 'px';
+                el.style.top = w.y + 'px';
+                el.style.width = w.w + 'px';
+                el.style.height = w.h + 'px';
+
+                // Rotes Minus-Icon zum Entfernen im Bearbeitungsmodus
+                const delBtn = document.createElement('button');
+                delBtn.className = 'delete-badge absolute -top-3 -left-3 w-8 h-8 rounded-full bg-rose-600 hover:bg-rose-700 text-white shadow-lg items-center justify-center z-30 border-2 border-white active:scale-90 transition';
+                delBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14"/></svg>';
+                delBtn.addEventListener('pointerdown', e => e.stopPropagation());
+                delBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    removeWidget(w.id);
+                });
+                el.appendChild(delBtn);
+
+                // Inhalt je nach Typ
+                const content = document.createElement('div');
+                content.className = 'w-full h-full rounded-3xl overflow-hidden flex flex-col';
+                content.innerHTML = buildWidgetHTML(w);
+                el.appendChild(content);
+
+                // Drag & Drop Listener (Pointer Events für iPad Touch & Maus)
+                el.addEventListener('pointerdown', startDrag);
+
+                board.appendChild(el);
+                if (isStopwatch(w.type)) {
+                    updateStopwatchButtonUI(w.id);
+                }
+            });
+
+            renderAllRankings();
+            updateClockAndCross();
+        }
+
+        function buildWidgetHTML(w) {
+            if (isStopwatch(w.type)) {
+                const isLg = w.type === 'stopwatch_lg';
+                const timeClass = isLg ? 'text-2xl' : 'text-lg';
+                const numLabel = w.label || `Stoppuhr ${w.swNum}`;
+                return `
+                    <div class="relative w-full h-full bg-white flex flex-col p-2.5 justify-between">
+                        <!-- Kopfzeile: Nummer/Name (anklickbar zum Umbenennen) & Reset -->
+                        <div class="flex items-center justify-between gap-1 z-10">
+                            <button onclick="openRenameModal('${w.id}')" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 truncate max-w-[78%] transition" title="Tippen zum Umbenennen">
+                                ${numLabel}
+                            </button>
+                            <button onclick="resetStopwatch('${w.id}')" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 transition" title="Zurücksetzen">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+                            </button>
+                        </div>
+
+                        <!-- Zentraler Ring mit SVG-Strichen (0,15,30,45) + laufender Sekundenzeiger + Digitalzeit -->
+                        <div class="relative flex-1 flex items-center justify-center my-0.5">
+                            <svg viewBox="0 0 120 120" class="w-full h-full max-w-[180px] max-h-[180px]">
+                                <circle cx="60" cy="60" r="54" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+                                <!-- Hauptstriche 0, 15, 30, 45 -->
+                                <line x1="60" y1="8" x2="60" y2="17" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                                <line x1="112" y1="60" x2="103" y2="60" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                                <line x1="60" y1="112" x2="60" y2="103" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                                <line x1="8" y1="60" x2="17" y2="60" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                                <!-- Sekundenzeiger -->
+                                <g id="sw-hand-${w.id}" transform="rotate(0 60 60)">
+                                    <line x1="60" y1="60" x2="60" y2="12" stroke="#e11d48" stroke-width="2.5" stroke-linecap="round"/>
+                                    <circle cx="60" cy="12" r="2.5" fill="#e11d48"/>
+                                </g>
+                            </svg>
+                            <div onclick="resetStopwatch('${w.id}')" class="absolute inset-0 flex items-center justify-center cursor-pointer" title="Digitalzeit">
+                                <span id="sw-time-${w.id}" class="font-mono-num font-extrabold text-slate-900 ${timeClass} bg-white/85 px-1.5 py-0.5 rounded-lg tracking-tight">00:00,00</span>
+                            </div>
+                        </div>
+
+                        <!-- Unten links: Start/Pause | Unten rechts: Fahne (Rundenzeit) -->
+                        <div class="flex items-center justify-between gap-2 z-10">
+                            <button id="sw-btn-${w.id}" onclick="toggleStopwatch('${w.id}')" class="h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow-sm transition" title="Start / Pause">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </button>
+                            <button onclick="lapStopwatch('${w.id}')" class="h-10 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 flex items-center justify-center border border-slate-200 transition" title="Rundenzeit / Fahne">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0l2.77-.693a9 9 0 016.208.682l.108.054a9 9 0 006.086.71l3.114-.732a48.524 48.524 0 01-.005-10.499l-3.11.732a9 9 0 01-6.085-.711l-.108-.054a9 9 0 00-6.208-.682L3 4.5M3 15V4.5"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (w.type === 'ranking') {
+                return `
+                    <div class="w-full h-full flex flex-col bg-white p-3">
+                        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 shrink-0">
+                            <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                                <span>🏆</span> Rangliste
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button onclick="toggleRankingMode()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 transition" title="Ansicht wechseln">
+                                    Sortieren
+                                </button>
+                                <button onclick="clearLaps()" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700 transition" title="Liste löschen">
+                                    Leeren
+                                </button>
+                            </div>
+                        </div>
+                        <div id="ranking-list-${w.id}" class="ranking-container flex-1 overflow-y-auto custom-scroll pt-2 space-y-1.5 text-xs"></div>
+                    </div>
+                `;
+            }
+
+            if (w.type === 'btn_all') {
+                return `
+                    <button onclick="startStopAll()" class="w-full h-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white p-3 flex flex-col items-center justify-center gap-1 transition">
+                        <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/></svg>
+                        <span class="text-xs font-extrabold tracking-tight text-center leading-tight">Alle starten /<br>stoppen</span>
+                    </button>
+                `;
+            }
+
+            if (w.type === 'btn_selected') {
+                return `
+                    <button onclick="startStopSelected()" class="w-full h-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white p-3 flex flex-col items-center justify-center gap-1 transition">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span class="text-xs font-extrabold tracking-tight text-center leading-tight">Beliebige<br>starten</span>
+                    </button>
+                `;
+            }
+
+            if (w.type === 'btn_signal') {
+                return `
+                    <button onclick="startWithSignal()" class="w-full h-full bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white p-3 flex flex-col items-center justify-center gap-1 transition">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/></svg>
+                        <span class="text-xs font-extrabold tracking-tight text-center leading-tight">Start mit<br>Startsignal</span>
+                    </button>
+                `;
+            }
+
+            if (w.type === 'btn_delay') {
+                return `
+                    <button onclick="startWithDelay()" class="w-full h-full bg-orange-500 hover:bg-orange-600 active:scale-[0.98] text-white p-3 flex flex-col items-center justify-center gap-1 transition">
+                        <span class="font-mono-num text-2xl font-extrabold leading-none">${state.delaySeconds}s</span>
+                        <span class="text-xs font-extrabold tracking-tight text-center leading-tight">Start mit<br>Verzögerung</span>
+                    </button>
+                `;
+            }
+
+            if (w.type === 'clock') {
+                return `
+                    <div class="w-full h-full bg-slate-900 text-white flex flex-col items-center justify-center p-2">
+                        <span class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Uhrzeit</span>
+                        <span class="digital-clock font-mono-num text-3xl font-extrabold tracking-tight">00:00:00</span>
+                    </div>
+                `;
+            }
+
+            if (w.type === 'cross') {
+                return `
+                    <div class="w-full h-full bg-white p-3 flex flex-col items-center justify-center">
+                        <svg viewBox="0 0 120 120" class="w-full h-full">
+                            <circle cx="60" cy="60" r="54" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+                            <!-- 60/15/30/45 Schwimmbad-Kreuz -->
+                            <line x1="60" y1="6" x2="60" y2="20" stroke="#0f172a" stroke-width="4"/>
+                            <line x1="114" y1="60" x2="100" y2="60" stroke="#0f172a" stroke-width="4"/>
+                            <line x1="60" y1="114" x2="60" y2="100" stroke="#0f172a" stroke-width="4"/>
+                            <line x1="6" y1="60" x2="20" y2="60" stroke="#0f172a" stroke-width="4"/>
+                            <text x="60" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">60</text>
+                            <text x="90" y="64" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">15</text>
+                            <text x="60" y="94" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">30</text>
+                            <text x="30" y="64" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">45</text>
+                            <!-- Farbiger Sekundenzeiger -->
+                            <g class="cross-hand" transform="rotate(0 60 60)">
+                                <line x1="60" y1="68" x2="60" y2="14" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
+                                <circle cx="60" cy="60" r="5" fill="#0f172a"/>
+                            </g>
+                        </svg>
+                    </div>
+                `;
+            }
+
+            if (w.type === 'plan') {
+                const imgSrc = state.planImages[w.id];
+                if (imgSrc) {
+                    return `
+                        <div class="relative w-full h-full bg-slate-100 flex flex-col">
+                            <img src="${imgSrc}" class="w-full h-full object-contain bg-white" alt="Trainingsplan">
+                            <button onclick="triggerPlanUpload('${w.id}')" class="absolute bottom-2 right-2 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-semibold backdrop-blur">Ändern</button>
+                        </div>
+                    `;
+                }
+                return `
+                    <div onclick="triggerPlanUpload('${w.id}')" class="w-full h-full bg-slate-50 hover:bg-slate-100 flex flex-col items-center justify-center p-4 text-center cursor-pointer transition border-2 border-dashed border-slate-300 rounded-3xl">
+                        <svg class="w-10 h-10 text-slate-400 mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+                        <div class="text-sm font-bold text-slate-700">Plan / Foto</div>
+                        <div class="text-xs text-slate-500 mt-0.5">Tippen, um Trainingsplan hochzuladen</div>
+                    </div>
+                `;
+            }
+
+            return '';
+        }
+
+        function updateStopwatchButtonUI(id) {
+            const btn = document.getElementById('sw-btn-' + id);
+            const r = swRuntime[id];
+            if (!btn || !r) return;
+            if (r.running) {
+                btn.className = 'h-10 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white flex items-center justify-center shadow-sm transition';
+                btn.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/></svg>';
+            } else {
+                btn.className = 'h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow-sm transition';
+                btn.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+            }
+        }
+
+        function updateStopwatchDisplay(id, nowPerf) {
+            const ms = getSwTime(id, nowPerf);
+            const timeEl = document.getElementById('sw-time-' + id);
+            const handEl = document.getElementById('sw-hand-' + id);
+            if (timeEl) timeEl.textContent = formatTime(ms);
+            if (handEl) {
+                const sec = (ms / 1000) % 60;
+                const deg = sec * 6;
+                handEl.setAttribute('transform', `rotate(${deg} 60 60)`);
+            }
+        }
+
+        function renderAllRankings() {
+            const containers = document.querySelectorAll('.ranking-container');
+            containers.forEach(container => {
+                if (state.laps.length === 0) {
+                    container.innerHTML = '<div class="text-slate-400 text-center py-8 text-xs">Noch keine Rundenzeiten.<br>Tippe auf das Fahnen-Icon einer Stoppuhr.</div>';
+                    return;
+                }
+                if (rankingMode === 'sorted') {
+                    const sorted = [...state.laps].sort((a, b) => a.lapTime - b.lapTime);
+                    container.innerHTML = sorted.map((lap, idx) => `
+                        <div class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-100">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                                <span class="font-semibold text-slate-800 truncate">${lap.swLabel}</span>
+                            </div>
+                            <div class="text-right font-mono-num shrink-0">
+                                <div class="font-bold text-slate-900">${formatTime(lap.lapTime)}</div>
+                                <div class="text-[10px] text-slate-400">Ges: ${formatTime(lap.totalTime)}</div>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    // Nach Stoppuhr gruppiert
+                    const groups = {};
+                    state.laps.forEach(l => {
+                        if (!groups[l.swLabel]) groups[l.swLabel] = [];
+                        groups[l.swLabel].push(l);
+                    });
+                    container.innerHTML = Object.entries(groups).map(([label, list]) => `
+                        <div class="mb-2">
+                            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide px-1 mb-1">${label}</div>
+                            ${list.map((lap, i) => `
+                                <div class="flex items-center justify-between px-2.5 py-1.5 mb-1 rounded-xl bg-slate-50 border border-slate-100 font-mono-num">
+                                    <span class="text-slate-500 text-[11px]">Runde ${i + 1}</span>
+                                    <span class="font-bold text-slate-900">${formatTime(lap.lapTime)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `).join('');
+                }
+            });
+        }
+
+        function toggleRankingMode() {
+            rankingMode = rankingMode === 'sorted' ? 'grouped' : 'sorted';
+            showToast(rankingMode === 'sorted' ? 'Sortiert nach schnellster Runde' : 'Gruppiert nach Stoppuhr');
+            renderAllRankings();
+        }
+
+        function clearLaps() {
+            state.laps = [];
+            saveState();
+            renderAllRankings();
+            showToast('Rangliste geleert');
+        }
+
+        /* =========================================================
+           ANIMATION LOOP (60fps für flüssigen Sekundenzeiger)
+           ========================================================= */
+        function loop(nowPerf) {
+            state.widgets.forEach(w => {
+                if (isStopwatch(w.type) && swRuntime[w.id]?.running) {
+                    updateStopwatchDisplay(w.id, nowPerf);
+                }
+            });
+            requestAnimationFrame(loop);
+        }
+
+        function updateClockAndCross() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const ss = String(now.getSeconds()).padStart(2, '0');
+            document.querySelectorAll('.digital-clock').forEach(el => el.textContent = `${hh}:${mm}:${ss}`);
+
+            const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+            const deg = sec * 6;
+            document.querySelectorAll('.cross-hand').forEach(el => el.setAttribute('transform', `rotate(${deg} 60 60)`));
+        }
+
+        /* =========================================================
+           BEARBEITUNGSMODUS & DRAG-AND-DROP
+           ========================================================= */
+        function toggleEditMode() {
+            isEditing = !isEditing;
+            const wrapper = document.getElementById('canvas-wrapper');
+            const addBtn = document.getElementById('btn-add-widget');
+            const hint = document.getElementById('edit-mode-hint');
+            const btnToggle = document.getElementById('btn-toggle-edit');
+            const iconEdit = document.getElementById('icon-edit');
+            const iconDone = document.getElementById('icon-done');
+            const labelEdit = document.getElementById('label-edit');
+
+            if (isEditing) {
+                wrapper.classList.add('editing');
+                addBtn.classList.remove('hidden');
+                addBtn.classList.add('flex');
+                hint.classList.remove('hidden');
+                btnToggle.classList.remove('bg-slate-900', 'hover:bg-slate-800');
+                btnToggle.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+                iconEdit.classList.add('hidden');
+                iconDone.classList.remove('hidden');
+                labelEdit.textContent = 'Fertig';
+            } else {
+                wrapper.classList.remove('editing');
+                addBtn.classList.add('hidden');
+                addBtn.classList.remove('flex');
+                hint.classList.add('hidden');
+                btnToggle.classList.add('bg-slate-900', 'hover:bg-slate-800');
+                btnToggle.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+                iconEdit.classList.remove('hidden');
+                iconDone.classList.add('hidden');
+                labelEdit.textContent = 'Bearbeiten';
+                saveState();
+            }
+        }
+
+        let dragData = null;
+        function startDrag(e) {
+            if (!isEditing) return;
+            if (e.target.closest('.delete-badge')) return;
+            const el = e.currentTarget;
+            const id = el.dataset.id;
+            const w = state.widgets.find(x => x.id === id);
+            if (!w) return;
+
+            e.preventDefault();
+            el.setPointerCapture(e.pointerId);
+            el.classList.add('dragging');
+
+            dragData = {
+                el,
+                id,
+                w,
+                startX: e.clientX,
+                startY: e.clientY,
+                origX: w.x,
+                origY: w.y
+            };
+
+            el.addEventListener('pointermove', onDrag);
+            el.addEventListener('pointerup', endDrag);
+            el.addEventListener('pointercancel', endDrag);
+        }
+
+        function onDrag(e) {
+            if (!dragData) return;
+            const dx = e.clientX - dragData.startX;
+            const dy = e.clientY - dragData.startY;
+            const newX = Math.max(0, dragData.origX + dx);
+            const newY = Math.max(0, dragData.origY + dy);
+            dragData.el.style.left = newX + 'px';
+            dragData.el.style.top = newY + 'px';
+        }
+
+        function endDrag(e) {
+            if (!dragData) return;
+            const { el, w } = dragData;
+            el.classList.remove('dragging');
+            el.removeEventListener('pointermove', onDrag);
+            el.removeEventListener('pointerup', endDrag);
+            el.removeEventListener('pointercancel', endDrag);
+
+            const dx = e.clientX - dragData.startX;
+            const dy = e.clientY - dragData.startY;
+            // Auf Punkteraster einrasten (Snap to Grid)
+            const snappedX = Math.max(0, Math.round((dragData.origX + dx) / GRID) * GRID);
+            const snappedY = Math.max(0, Math.round((dragData.origY + dy) / GRID) * GRID);
+            w.x = snappedX;
+            w.y = snappedY;
+            el.style.left = snappedX + 'px';
+            el.style.top = snappedY + 'px';
+
+            dragData = null;
+            saveState();
+        }
+
+        /* =========================================================
+           WIDGETS HINZUFÜGEN / ENTFERNEN / MODALS
+           ========================================================= */
+        function openAddModal() {
+            document.getElementById('modal-add').classList.remove('hidden');
+            document.getElementById('modal-add').classList.add('flex');
+        }
+        function closeAddModal() {
+            document.getElementById('modal-add').classList.add('hidden');
+            document.getElementById('modal-add').classList.remove('flex');
+        }
+
+        function addWidget(type) {
+            const size = WIDGET_SIZES[type] || { w: 192, h: 192 };
+            const id = type + '_' + Date.now();
+            const wrapper = document.getElementById('canvas-wrapper');
+            const x = Math.round((wrapper.scrollLeft + 64) / GRID) * GRID;
+            const y = Math.round((wrapper.scrollTop + 64) / GRID) * GRID;
+
+            const newWidget = { id, type, x, y, w: size.w, h: size.h };
+            if (isStopwatch(type)) {
+                newWidget.swNum = state.nextSwNumber++;
+                newWidget.label = `Stoppuhr ${newWidget.swNum}`;
+                swRuntime[id] = { running: false, startPerf: 0, elapsed: 0, lastLapTotal: 0 };
+            }
+            state.widgets.push(newWidget);
+            saveState();
+            closeAddModal();
+            renderBoard();
+            showToast('Widget hinzugefügt!');
+        }
+
+        function removeWidget(id) {
+            state.widgets = state.widgets.filter(w => w.id !== id);
+            state.selectedSwIds = state.selectedSwIds.filter(sid => sid !== id);
+            delete swRuntime[id];
+            delete state.planImages[id];
+            saveState();
+            renderBoard();
+        }
+
+        function openSettingsModal() {
+            const listEl = document.getElementById('settings-sw-list');
+            const sws = state.widgets.filter(w => isStopwatch(w.type));
+            if (sws.length === 0) {
+                listEl.innerHTML = '<div class="col-span-2 text-xs text-slate-400">Keine Stoppuhren auf dem Dashboard.</div>';
+            } else {
+                listEl.innerHTML = sws.map(w => {
+                    const checked = state.selectedSwIds.includes(w.id) ? 'checked' : '';
+                    return `
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" value="${w.id}" ${checked} class="sw-select-cb w-5 h-5 rounded accent-indigo-600">
+                            <span class="text-sm font-semibold text-slate-800 truncate">${w.label}</span>
+                        </label>
+                    `;
+                }).join('');
+            }
+            document.getElementById('settings-delay').value = state.delaySeconds;
+            document.getElementById('modal-settings').classList.remove('hidden');
+            document.getElementById('modal-settings').classList.add('flex');
+        }
+        function closeSettingsModal() {
+            document.getElementById('modal-settings').classList.add('hidden');
+            document.getElementById('modal-settings').classList.remove('flex');
+        }
+        function saveSettingsFromModal() {
+            const cbs = document.querySelectorAll('.sw-select-cb:checked');
+            state.selectedSwIds = Array.from(cbs).map(cb => cb.value);
+            state.delaySeconds = Math.max(1, Math.min(30, parseInt(document.getElementById('settings-delay').value, 10) || 3));
+            saveState();
+            closeSettingsModal();
+            renderBoard();
+            showToast('Einstellungen gespeichert');
+        }
+
+        function resetLayout() {
+            state = getDefaultState();
+            saveState();
+            closeSettingsModal();
+            renderBoard();
+            showToast('Standard-Layout wiederhergestellt');
+        }
+
+        function openRenameModal(id) {
+            if (isEditing) return;
+            const w = state.widgets.find(x => x.id === id);
+            if (!w) return;
+            renameTargetId = id;
+            document.getElementById('rename-input').value = w.label || '';
+            document.getElementById('modal-rename').classList.remove('hidden');
+            document.getElementById('modal-rename').classList.add('flex');
+            setTimeout(() => document.getElementById('rename-input').focus(), 50);
+        }
+        function closeRenameModal() {
+            document.getElementById('modal-rename').classList.add('hidden');
+            document.getElementById('modal-rename').classList.remove('flex');
+            renameTargetId = null;
+        }
+        function confirmRename() {
+            if (!renameTargetId) return;
+            const w = state.widgets.find(x => x.id === renameTargetId);
+            const val = document.getElementById('rename-input').value.trim();
+            if (w && val) {
+                w.label = val;
+                saveState();
+                renderBoard();
+            }
+            closeRenameModal();
+        }
+
+        function triggerPlanUpload(id) {
+            if (isEditing) return;
+            uploadTargetId = id;
+            document.getElementById('plan-file-input').click();
+        }
+        document.getElementById('plan-file-input').addEventListener('change', function(e) {
+            const file = e.target.files?.[0];
+            if (!file || !uploadTargetId) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                state.planImages[uploadTargetId] = evt.target.result;
+                saveState();
+                renderBoard();
+                showToast('Trainingsplan geladen!');
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        });
+
+        /* =========================================================
+           INITIALISIERUNG
+           ========================================================= */
+        window.onload = function() {
+            loadState();
+            renderBoard();
+            setInterval(updateClockAndCross, 100);
+            requestAnimationFrame(loop);
+        };
+    </script>
+</body>
+</html>
