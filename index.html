@@ -283,9 +283,11 @@
            KONSTANTEN & ZUSTAND (STATE)
            ========================================================= */
         const GRID = 48;
-        const BASE_BOARD_W = 1792;
+        const REF_BOARD_W = 1792;
         const BASE_BOARD_H = 1136;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v5';
+        let activeBoardW = REF_BOARD_W;
+        let xRatio = 1;
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v6';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -320,22 +322,51 @@
         let audioCtx = null;
 
         /* =========================================================
-           ANSICHT OHNE SCROLLEN EINPASSEN (RASTER = 1792 x 1136 px)
+           ANSICHT OHNE SCROLLEN EINPASSEN (NUR LINKS/RECHTS OHNE RAND, HÖHE UNVERÄNDERT)
            ========================================================= */
+        function computeHorizontalBoardMetrics() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const availW = Math.max(320, wrapper ? wrapper.clientWidth : window.innerWidth);
+            const availH = Math.max(200, (wrapper ? wrapper.clientHeight : window.innerHeight) - 16);
+
+            const yScale = Math.min(availH / BASE_BOARD_H, 1.5);
+            const targetW = availW / Math.max(0.25, yScale);
+            const prevRatio = xRatio || 1;
+
+            activeBoardW = Math.max(320, targetW);
+            xRatio = activeBoardW / REF_BOARD_W;
+
+            const ratioDelta = xRatio / prevRatio;
+            if (Math.abs(ratioDelta - 1) > 0.0001 && state.widgets.length > 0) {
+                state.widgets.forEach(w => {
+                    w.x = Math.max(0, Math.min(activeBoardW - (w.w || 0), (w.x || 0) * ratioDelta));
+                });
+            }
+        }
+
         function fitBoardToViewport() {
             const wrapper = document.getElementById('canvas-wrapper');
             const board = document.getElementById('board');
             if (!wrapper || !board) return;
 
-            const availW = Math.max(200, wrapper.clientWidth - 16);
+            const prevW = activeBoardW;
+            computeHorizontalBoardMetrics();
+            if (Math.abs(activeBoardW - prevW) > 0.5) {
+                state.widgets.forEach(w => {
+                    const el = document.getElementById('widget-' + w.id);
+                    if (el) el.style.left = w.x + 'px';
+                });
+            }
+
+            const availW = Math.max(200, wrapper.clientWidth);
             const availH = Math.max(200, wrapper.clientHeight - 16);
 
-            board.style.width = BASE_BOARD_W + 'px';
+            board.style.width = activeBoardW + 'px';
             board.style.height = BASE_BOARD_H + 'px';
 
-            currentScale = Math.min(availW / BASE_BOARD_W, availH / BASE_BOARD_H, 1.5);
+            currentScale = Math.min(availW / activeBoardW, availH / BASE_BOARD_H, 1.5);
             board.style.transform = `scale(${currentScale})`;
-            board.style.marginLeft = Math.max(0, (wrapper.clientWidth - BASE_BOARD_W * currentScale) / 2) + 'px';
+            board.style.marginLeft = '0px';
             board.style.marginTop = Math.max(0, (wrapper.clientHeight - BASE_BOARD_H * currentScale) / 2) + 'px';
         }
 
@@ -410,7 +441,9 @@
                 console.warn('Konnte Zustand nicht laden:', e);
                 state = getDefaultState();
             }
+            computeHorizontalBoardMetrics();
             state.widgets.forEach(w => {
+                w.x = Math.max(0, Math.min(activeBoardW - (w.w || 0), (w.x || 0) * xRatio));
                 if (isStopwatch(w.type) && !swRuntime[w.id]) {
                     swRuntime[w.id] = { running: false, startPerf: 0, elapsed: 0, lastLapTotal: 0 };
                 }
@@ -1036,10 +1069,10 @@
         }
 
         /* =========================================================
-           BEARBEITUNGSMODUS & DRAG-AND-DROP (1792 x 1136 px)
+           BEARBEITUNGSMODUS & DRAG-AND-DROP
            ========================================================= */
         function clampPositionToBoard(x, y, w) {
-            const maxX = Math.max(0, BASE_BOARD_W - (w.w || 0));
+            const maxX = Math.max(0, activeBoardW - (w.w || 0));
             const maxY = Math.max(0, BASE_BOARD_H - (w.h || 0));
             return {
                 x: Math.min(maxX, Math.max(0, x)),
@@ -1217,6 +1250,8 @@
 
         function resetLayout() {
             state = getDefaultState();
+            xRatio = 1;
+            loadState();
             saveState();
             closeSettingsModal();
             renderBoard();
