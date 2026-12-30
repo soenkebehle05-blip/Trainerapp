@@ -61,7 +61,6 @@
         .widget-card.dragging {
             z-index: 999 !important;
             box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.25) !important;
-            transform: scale(1.03);
             cursor: grabbing !important;
             animation: none !important;
         }
@@ -139,9 +138,9 @@
         </div>
     </header>
 
-    <!-- Hauptfläche: Scrollbares Punkteraster (Dot-Grid) -->
-    <main id="canvas-wrapper" class="relative flex-1 overflow-auto dot-grid">
-        <div id="board" class="relative min-w-[1280px] min-h-[900px] w-full h-full">
+    <!-- Hauptfläche: Feste Ansicht ohne Scrollen mit Punkteraster (Dot-Grid) -->
+    <main id="canvas-wrapper" class="relative flex-1 overflow-hidden dot-grid flex items-start justify-start">
+        <div id="board" class="relative origin-top-left">
             <!-- Widgets werden dynamisch hier gerendert -->
         </div>
     </main>
@@ -278,6 +277,8 @@
            KONSTANTEN & ZUSTAND (STATE)
            ========================================================= */
         const GRID = 32;
+        const BASE_BOARD_W = 1088;
+        const BASE_BOARD_H = 880;
         const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v1';
 
         const WIDGET_SIZES = {
@@ -304,14 +305,40 @@
             planImages: {}     // widgetId -> dataUrl
         };
 
-        // Laufzeit-Daten für Stoppuhren (hochpräzise über performance.now())
-        // swRuntime[widgetId] = { running: bool, startPerf: number, elapsed: number, lastLapTotal: number }
         const swRuntime = {};
+        let currentScale = 1;
         let isEditing = false;
-        let rankingMode = 'sorted'; // 'sorted' | 'grouped'
+        let rankingMode = 'sorted';
         let renameTargetId = null;
         let uploadTargetId = null;
         let audioCtx = null;
+
+        /* =========================================================
+           ANSICHT OHNE SCROLLEN EINPASSEN
+           ========================================================= */
+        function fitBoardToViewport() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const board = document.getElementById('board');
+            if (!wrapper || !board) return;
+
+            const availW = Math.max(200, wrapper.clientWidth - 16);
+            const availH = Math.max(200, wrapper.clientHeight - 16);
+
+            let maxRight = BASE_BOARD_W;
+            let maxBottom = BASE_BOARD_H;
+            state.widgets.forEach(w => {
+                maxRight = Math.max(maxRight, (w.x || 0) + (w.w || 0) + 32);
+                maxBottom = Math.max(maxBottom, (w.y || 0) + (w.h || 0) + 32);
+            });
+
+            board.style.width = maxRight + 'px';
+            board.style.height = maxBottom + 'px';
+
+            currentScale = Math.min(availW / maxRight, availH / maxBottom, 1.5);
+            board.style.transform = `scale(${currentScale})`;
+            board.style.marginLeft = Math.max(0, (wrapper.clientWidth - maxRight * currentScale) / 2) + 'px';
+            board.style.marginTop = Math.max(0, (wrapper.clientHeight - maxBottom * currentScale) / 2) + 'px';
+        }
 
         /* =========================================================
            STANDARD-LAYOUT
@@ -367,7 +394,6 @@
                 console.warn('Konnte Zustand nicht laden:', e);
                 state = getDefaultState();
             }
-            // Runtime-Einträge sicherstellen
             state.widgets.forEach(w => {
                 if (isStopwatch(w.type) && !swRuntime[w.id]) {
                     swRuntime[w.id] = { running: false, startPerf: 0, elapsed: 0, lastLapTotal: 0 };
@@ -549,7 +575,7 @@
             if (sws.length === 0) return;
             const anyRunning = sws.some(w => swRuntime[w.id]?.running);
             const shouldStart = forceStart ? true : !anyRunning;
-            const syncNow = performance.now(); // Absolut synchroner Zeitstempel!
+            const syncNow = performance.now();
             sws.forEach(w => {
                 const r = swRuntime[w.id];
                 if (!r) return;
@@ -677,7 +703,6 @@
                 el.style.width = w.w + 'px';
                 el.style.height = w.h + 'px';
 
-                // Rotes Minus-Icon zum Entfernen im Bearbeitungsmodus
                 const delBtn = document.createElement('button');
                 delBtn.className = 'delete-badge absolute -top-3 -left-3 w-8 h-8 rounded-full bg-rose-600 hover:bg-rose-700 text-white shadow-lg items-center justify-center z-30 border-2 border-white active:scale-90 transition';
                 delBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14"/></svg>';
@@ -688,13 +713,11 @@
                 });
                 el.appendChild(delBtn);
 
-                // Inhalt je nach Typ
                 const content = document.createElement('div');
                 content.className = 'w-full h-full rounded-3xl overflow-hidden flex flex-col';
                 content.innerHTML = buildWidgetHTML(w);
                 el.appendChild(content);
 
-                // Drag & Drop Listener (Pointer Events für iPad Touch & Maus)
                 el.addEventListener('pointerdown', startDrag);
 
                 board.appendChild(el);
@@ -705,6 +728,7 @@
 
             renderAllRankings();
             updateClockAndCross();
+            fitBoardToViewport();
         }
 
         function buildWidgetHTML(w) {
@@ -720,7 +744,6 @@
                 const numLabel = w.label || `Stoppuhr ${w.swNum}`;
                 return `
                     <div class="relative w-full h-full bg-white flex flex-col ${padClass} justify-between gap-1 overflow-hidden">
-                        <!-- Kopfzeile: Nummer/Name (anklickbar zum Umbenennen) & Reset -->
                         <div class="flex items-center justify-between gap-1 z-10 shrink-0">
                             <button onclick="openRenameModal('${w.id}')" class="rounded-lg bg-slate-100 hover:bg-slate-200 ${labelClass} font-bold text-slate-800 truncate max-w-[78%] transition" title="Tippen zum Umbenennen">
                                 ${numLabel}
@@ -730,12 +753,10 @@
                             </button>
                         </div>
 
-                        <!-- Zentraler Ring mit allen 60 Sekundenstrichen + laufender Sekundenzeiger + Digitalzeit -->
                         <div class="relative flex-1 min-h-0 flex items-center justify-center">
                             <svg viewBox="0 0 120 120" class="w-full h-full ${dialMaxClass}">
                                 <circle cx="60" cy="60" r="54" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
                                 ${buildSecondTicksSVG(54, 8, 4)}
-                                <!-- Sekundenzeiger -->
                                 <g id="sw-hand-${w.id}" transform="rotate(0 60 60)">
                                     <line x1="60" y1="60" x2="60" y2="12" stroke="#e11d48" stroke-width="2.5" stroke-linecap="round"/>
                                     <circle cx="60" cy="12" r="2.5" fill="#e11d48"/>
@@ -746,7 +767,6 @@
                             </div>
                         </div>
 
-                        <!-- Unten links: Start/Pause | Unten rechts: Fahne (Rundenzeit) -->
                         <div class="flex items-center justify-between gap-2 z-10 shrink-0">
                             <button id="sw-btn-${w.id}" onclick="toggleStopwatch('${w.id}')" class="${lapBtnClass} rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow-sm transition" title="Start / Pause">
                                 <svg class="${iconClass}" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -849,7 +869,6 @@
                         <svg viewBox="0 0 120 120" class="w-full h-full">
                             <circle cx="60" cy="60" r="54" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
                             ${buildSecondTicksSVG(54, 8, 4)}
-                            <!-- 60/15/30/45 Schwimmbad-Kreuz -->
                             <line x1="60" y1="6" x2="60" y2="20" stroke="#0f172a" stroke-width="4"/>
                             <line x1="114" y1="60" x2="100" y2="60" stroke="#0f172a" stroke-width="4"/>
                             <line x1="60" y1="114" x2="60" y2="100" stroke="#0f172a" stroke-width="4"/>
@@ -858,7 +877,6 @@
                             <text x="90" y="64" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">15</text>
                             <text x="60" y="94" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">30</text>
                             <text x="30" y="64" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">45</text>
-                            <!-- 4 verschiedenfarbige Zeiger (Schwimmbad-Sekundenkreuz) -->
                             <g class="cross-hand" transform="rotate(0 60 60)">
                                 <line x1="60" y1="60" x2="60" y2="14" stroke="#e11d48" stroke-width="4" stroke-linecap="round"/>
                                 <line x1="60" y1="60" x2="106" y2="60" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
@@ -944,7 +962,6 @@
                         </div>
                     `).join('');
                 } else {
-                    // Nach Stoppuhr gruppiert
                     const groups = {};
                     state.laps.forEach(l => {
                         if (!groups[l.swLabel]) groups[l.swLabel] = [];
@@ -1069,8 +1086,8 @@
 
         function onDrag(e) {
             if (!dragData) return;
-            const dx = e.clientX - dragData.startX;
-            const dy = e.clientY - dragData.startY;
+            const dx = (e.clientX - dragData.startX) / currentScale;
+            const dy = (e.clientY - dragData.startY) / currentScale;
             const newX = Math.max(0, dragData.origX + dx);
             const newY = Math.max(0, dragData.origY + dy);
             dragData.el.style.left = newX + 'px';
@@ -1085,9 +1102,8 @@
             el.removeEventListener('pointerup', endDrag);
             el.removeEventListener('pointercancel', endDrag);
 
-            const dx = e.clientX - dragData.startX;
-            const dy = e.clientY - dragData.startY;
-            // Auf Punkteraster einrasten (Snap to Grid)
+            const dx = (e.clientX - dragData.startX) / currentScale;
+            const dy = (e.clientY - dragData.startY) / currentScale;
             const snappedX = Math.max(0, Math.round((dragData.origX + dx) / GRID) * GRID);
             const snappedY = Math.max(0, Math.round((dragData.origY + dy) / GRID) * GRID);
             w.x = snappedX;
@@ -1097,6 +1113,7 @@
 
             dragData = null;
             saveState();
+            fitBoardToViewport();
         }
 
         /* =========================================================
@@ -1114,9 +1131,8 @@
         function addWidget(type) {
             const size = WIDGET_SIZES[type] || { w: 192, h: 192 };
             const id = type + '_' + Date.now();
-            const wrapper = document.getElementById('canvas-wrapper');
-            const x = Math.round((wrapper.scrollLeft + 64) / GRID) * GRID;
-            const y = Math.round((wrapper.scrollTop + 64) / GRID) * GRID;
+            const x = 64;
+            const y = 64;
 
             const newWidget = { id, type, x, y, w: size.w, h: size.h };
             if (isStopwatch(type)) {
@@ -1231,6 +1247,7 @@
         /* =========================================================
            INITIALISIERUNG
            ========================================================= */
+        window.addEventListener('resize', fitBoardToViewport);
         window.onload = function() {
             loadState();
             renderBoard();
