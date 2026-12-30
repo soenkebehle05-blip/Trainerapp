@@ -62,7 +62,7 @@
         .widget-card {
             position: absolute;
             touch-action: none;
-            transition: box-shadow 0.15s ease, border-color 0.15s ease;
+            transition: box-shadow 0.15s ease;
         }
         .widget-card.dragging {
             z-index: 999 !important;
@@ -285,7 +285,7 @@
         const GRID = 48;
         const BASE_BOARD_W = 1792;
         const BASE_BOARD_H = 1136;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v4';
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v5';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -713,7 +713,7 @@
                 const el = document.createElement('div');
                 el.id = 'widget-' + w.id;
                 el.dataset.id = w.id;
-                el.className = 'widget-card rounded-3xl bg-white border-2 border-slate-900/10 shadow-[0_8px_24px_-6px_rgba(15,23,42,0.12)] flex flex-col overflow-visible';
+                el.className = 'widget-card rounded-3xl bg-white shadow-[0_6px_20px_-6px_rgba(15,23,42,0.10)] flex flex-col overflow-visible';
                 el.style.left = w.x + 'px';
                 el.style.top = w.y + 'px';
                 el.style.width = w.w + 'px';
@@ -787,7 +787,7 @@
                             <button id="sw-btn-${w.id}" onclick="toggleStopwatch('${w.id}')" class="${lapBtnClass} rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow-sm transition" title="Start / Pause">
                                 <svg class="${iconClass}" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                             </button>
-                            <button onclick="lapStopwatch('${w.id}')" class="${lapBtnClass} rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 flex items-center justify-center border border-slate-200 transition" title="Rundenzeit / Fahne">
+                            <button onclick="lapStopwatch('${w.id}')" class="${lapBtnClass} rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 flex items-center justify-center transition" title="Rundenzeit / Fahne">
                                 <svg class="${iconClass}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0l2.77-.693a9 9 0 016.208.682l.108.054a9 9 0 006.086.71l3.114-.732a48.524 48.524 0 01-.005-10.499l-3.11.732a9 9 0 01-6.085-.711l-.108-.054a9 9 0 00-6.208-.682L3 4.5M3 15V4.5"/></svg>
                             </button>
                         </div>
@@ -916,7 +916,7 @@
                     `;
                 }
                 return `
-                    <div onclick="triggerPlanUpload('${w.id}')" class="w-full h-full bg-slate-50 hover:bg-slate-100 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition border-2 border-dashed border-slate-300 rounded-3xl">
+                    <div onclick="triggerPlanUpload('${w.id}')" class="w-full h-full bg-slate-50 hover:bg-slate-100 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition rounded-3xl">
                         <svg class="w-12 h-12 text-slate-400 mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
                         <div class="text-lg font-bold text-slate-700">Plan / Foto</div>
                         <div class="text-xs text-slate-500 mt-1">Tippen, um Trainingsplan hochzuladen (448 × 512 px)</div>
@@ -966,7 +966,7 @@
                 if (rankingMode === 'sorted') {
                     const sorted = [...state.laps].sort((a, b) => a.lapTime - b.lapTime);
                     container.innerHTML = sorted.map((lap, idx) => `
-                        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50">
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
                                 <span class="font-semibold text-slate-800 truncate">${lap.swLabel}</span>
@@ -987,7 +987,7 @@
                         <div class="mb-2">
                             <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide px-1 mb-1">${label}</div>
                             ${list.map((lap, i) => `
-                                <div class="flex items-center justify-between px-3 py-1.5 mb-1 rounded-xl bg-slate-50 border border-slate-100 font-mono-num">
+                                <div class="flex items-center justify-between px-3 py-1.5 mb-1 rounded-xl bg-slate-50 font-mono-num">
                                     <span class="text-slate-500 text-xs">Runde ${i + 1}</span>
                                     <span class="font-bold text-slate-900">${formatTime(lap.lapTime)}</span>
                                 </div>
