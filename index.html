@@ -710,23 +710,29 @@
         function buildWidgetHTML(w) {
             if (isStopwatch(w.type)) {
                 const isLg = w.type === 'stopwatch_lg';
-                const timeClass = isLg ? 'text-2xl' : 'text-lg';
+                const timeClass = isLg ? 'text-2xl px-1.5 py-0.5' : 'text-[15px] px-1 py-0';
+                const padClass = isLg ? 'p-2.5' : 'p-2';
+                const labelClass = isLg ? 'text-xs px-2 py-0.5' : 'text-[11px] px-1.5 py-0.5';
+                const resetBtnClass = isLg ? 'w-7 h-7' : 'w-6 h-6';
+                const dialMaxClass = isLg ? 'max-w-[180px] max-h-[180px]' : 'max-w-[136px] max-h-[136px]';
+                const lapBtnClass = isLg ? 'h-10 px-3.5' : 'h-8 px-3';
+                const iconClass = isLg ? 'w-5 h-5' : 'w-4 h-4';
                 const numLabel = w.label || `Stoppuhr ${w.swNum}`;
                 return `
-                    <div class="relative w-full h-full bg-white flex flex-col p-2.5 justify-between">
+                    <div class="relative w-full h-full bg-white flex flex-col ${padClass} justify-between gap-1 overflow-hidden">
                         <!-- Kopfzeile: Nummer/Name (anklickbar zum Umbenennen) & Reset -->
-                        <div class="flex items-center justify-between gap-1 z-10">
-                            <button onclick="openRenameModal('${w.id}')" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 truncate max-w-[78%] transition" title="Tippen zum Umbenennen">
+                        <div class="flex items-center justify-between gap-1 z-10 shrink-0">
+                            <button onclick="openRenameModal('${w.id}')" class="rounded-lg bg-slate-100 hover:bg-slate-200 ${labelClass} font-bold text-slate-800 truncate max-w-[78%] transition" title="Tippen zum Umbenennen">
                                 ${numLabel}
                             </button>
-                            <button onclick="resetStopwatch('${w.id}')" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 transition" title="Zurücksetzen">
+                            <button onclick="resetStopwatch('${w.id}')" class="${resetBtnClass} rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 transition" title="Zurücksetzen">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
                             </button>
                         </div>
 
                         <!-- Zentraler Ring mit allen 60 Sekundenstrichen + laufender Sekundenzeiger + Digitalzeit -->
-                        <div class="relative flex-1 flex items-center justify-center my-0.5">
-                            <svg viewBox="0 0 120 120" class="w-full h-full max-w-[180px] max-h-[180px]">
+                        <div class="relative flex-1 min-h-0 flex items-center justify-center">
+                            <svg viewBox="0 0 120 120" class="w-full h-full ${dialMaxClass}">
                                 <circle cx="60" cy="60" r="54" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
                                 ${buildSecondTicksSVG(54, 8, 4)}
                                 <!-- Sekundenzeiger -->
@@ -736,17 +742,17 @@
                                 </g>
                             </svg>
                             <div onclick="resetStopwatch('${w.id}')" class="absolute inset-0 flex items-center justify-center cursor-pointer" title="Digitalzeit">
-                                <span id="sw-time-${w.id}" class="font-mono-num font-extrabold text-slate-900 ${timeClass} bg-white/85 px-1.5 py-0.5 rounded-lg tracking-tight">00:00,00</span>
+                                <span id="sw-time-${w.id}" class="font-mono-num font-extrabold text-slate-900 ${timeClass} bg-white/85 rounded-lg tracking-tight leading-tight">00:00,00</span>
                             </div>
                         </div>
 
                         <!-- Unten links: Start/Pause | Unten rechts: Fahne (Rundenzeit) -->
-                        <div class="flex items-center justify-between gap-2 z-10">
-                            <button id="sw-btn-${w.id}" onclick="toggleStopwatch('${w.id}')" class="h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow-sm transition" title="Start / Pause">
-                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        <div class="flex items-center justify-between gap-2 z-10 shrink-0">
+                            <button id="sw-btn-${w.id}" onclick="toggleStopwatch('${w.id}')" class="${lapBtnClass} rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow-sm transition" title="Start / Pause">
+                                <svg class="${iconClass}" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                             </button>
-                            <button onclick="lapStopwatch('${w.id}')" class="h-10 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 flex items-center justify-center border border-slate-200 transition" title="Rundenzeit / Fahne">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0l2.77-.693a9 9 0 016.208.682l.108.054a9 9 0 006.086.71l3.114-.732a48.524 48.524 0 01-.005-10.499l-3.11.732a9 9 0 01-6.085-.711l-.108-.054a9 9 0 00-6.208-.682L3 4.5M3 15V4.5"/></svg>
+                            <button onclick="lapStopwatch('${w.id}')" class="${lapBtnClass} rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 flex items-center justify-center border border-slate-200 transition" title="Rundenzeit / Fahne">
+                                <svg class="${iconClass}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0l2.77-.693a9 9 0 016.208.682l.108.054a9 9 0 006.086.71l3.114-.732a48.524 48.524 0 01-.005-10.499l-3.11.732a9 9 0 01-6.085-.711l-.108-.054a9 9 0 00-6.208-.682L3 4.5M3 15V4.5"/></svg>
                             </button>
                         </div>
                     </div>
@@ -890,13 +896,17 @@
         function updateStopwatchButtonUI(id) {
             const btn = document.getElementById('sw-btn-' + id);
             const r = swRuntime[id];
+            const w = state.widgets.find(x => x.id === id);
             if (!btn || !r) return;
+            const isLg = w && w.type === 'stopwatch_lg';
+            const sizeClass = isLg ? 'h-10 px-3.5' : 'h-8 px-3';
+            const iconClass = isLg ? 'w-5 h-5' : 'w-4 h-4';
             if (r.running) {
-                btn.className = 'h-10 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white flex items-center justify-center shadow-sm transition';
-                btn.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/></svg>';
+                btn.className = `${sizeClass} rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white flex items-center justify-center shadow-sm transition`;
+                btn.innerHTML = `<svg class="${iconClass}" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/></svg>`;
             } else {
-                btn.className = 'h-10 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow-sm transition';
-                btn.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+                btn.className = `${sizeClass} rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow-sm transition`;
+                btn.innerHTML = `<svg class="${iconClass}" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
             }
         }
 
