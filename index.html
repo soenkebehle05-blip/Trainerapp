@@ -329,6 +329,19 @@
             };
         }
 
+        function buildSecondTicksSVG(outerR = 54, majorLen = 8, minorLen = 4) {
+            let ticks = '';
+            for (let s = 0; s < 60; s++) {
+                const isMajor = s % 5 === 0;
+                const len = isMajor ? majorLen : minorLen;
+                const sw = isMajor ? 2.2 : 1.1;
+                const col = isMajor ? '#0f172a' : '#64748b';
+                const deg = s * 6;
+                ticks += `<line x1="60" y1="${60 - outerR}" x2="60" y2="${60 - outerR + len}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" transform="rotate(${deg} 60 60)"/>`;
+            }
+            return ticks;
+        }
+
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -659,15 +672,11 @@
                             </button>
                         </div>
 
-                        <!-- Zentraler Ring mit SVG-Strichen (0,15,30,45) + laufender Sekundenzeiger + Digitalzeit -->
+                        <!-- Zentraler Ring mit allen 60 Sekundenstrichen + laufender Sekundenzeiger + Digitalzeit -->
                         <div class="relative flex-1 flex items-center justify-center my-0.5">
                             <svg viewBox="0 0 120 120" class="w-full h-full max-w-[180px] max-h-[180px]">
                                 <circle cx="60" cy="60" r="54" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
-                                <!-- Hauptstriche 0, 15, 30, 45 -->
-                                <line x1="60" y1="8" x2="60" y2="17" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-                                <line x1="112" y1="60" x2="103" y2="60" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-                                <line x1="60" y1="112" x2="60" y2="103" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
-                                <line x1="8" y1="60" x2="17" y2="60" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                                ${buildSecondTicksSVG(54, 8, 4)}
                                 <!-- Sekundenzeiger -->
                                 <g id="sw-hand-${w.id}" transform="rotate(0 60 60)">
                                     <line x1="60" y1="60" x2="60" y2="12" stroke="#e11d48" stroke-width="2.5" stroke-linecap="round"/>
@@ -763,6 +772,7 @@
                     <div class="w-full h-full bg-white p-3 flex flex-col items-center justify-center">
                         <svg viewBox="0 0 120 120" class="w-full h-full">
                             <circle cx="60" cy="60" r="54" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+                            ${buildSecondTicksSVG(54, 8, 4)}
                             <!-- 60/15/30/45 Schwimmbad-Kreuz -->
                             <line x1="60" y1="6" x2="60" y2="20" stroke="#0f172a" stroke-width="4"/>
                             <line x1="114" y1="60" x2="100" y2="60" stroke="#0f172a" stroke-width="4"/>
