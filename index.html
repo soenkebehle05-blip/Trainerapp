@@ -39,7 +39,8 @@
             background-color: var(--bg-color);
         }
         .editing .board-bg,
-        .editing #board {
+        .editing #board,
+        .editing #iv-raster-board {
             background-image: radial-gradient(#94a3b8 2px, transparent 2px);
             background-size: var(--grid-size) var(--grid-size);
             background-position: 24px 24px;
@@ -55,28 +56,34 @@
             50%  { transform: rotate(0.8deg) translateY(1px); }
             100% { transform: rotate(-0.8deg) translateY(-1px); }
         }
-        .editing .widget-card:not(.dragging) {
+        .editing .widget-card:not(.dragging),
+        .editing .iv-widget-card:not(.dragging) {
             animation: jiggle 0.32s infinite ease-in-out;
         }
-        .editing .widget-card:nth-child(2n):not(.dragging) {
+        .editing .widget-card:nth-child(2n):not(.dragging),
+        .editing .iv-widget-card:nth-child(2n):not(.dragging) {
             animation-delay: -0.14s;
         }
-        .editing .widget-card:nth-child(3n):not(.dragging) {
+        .editing .widget-card:nth-child(3n):not(.dragging),
+        .editing .iv-widget-card:nth-child(3n):not(.dragging) {
             animation-delay: -0.22s;
         }
-        .widget-card {
+        .widget-card,
+        .iv-widget-card {
             position: absolute;
             touch-action: none;
             transition: box-shadow 0.15s ease;
             z-index: 10;
         }
-        .widget-card.dragging {
+        .widget-card.dragging,
+        .iv-widget-card.dragging {
             z-index: 999 !important;
             box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.25) !important;
             cursor: grabbing !important;
             animation: none !important;
         }
-        .editing .widget-card {
+        .editing .widget-card,
+        .editing .iv-widget-card {
             cursor: grab;
         }
         .delete-badge {
@@ -119,14 +126,14 @@
         <div class="flex items-center gap-2 sm:gap-3">
             <!-- Oberflächen-Umschalter (1: Stoppuhr, 2: Intervalle) -->
             <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-                <button class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm font-semibold shadow-sm" title="Oberfläche 1: Stoppuhr">1. Stoppuhr</button>
-                <button onclick="showToast('Oberfläche 2 (Intervall-Timer) bauen wir im nächsten Schritt dazu!')" class="px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 text-sm font-medium transition hidden sm:inline-flex">2. Intervalle</button>
+                <button id="tab-btn-1" onclick="switchTab('stopwatch')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm font-semibold shadow-sm transition" title="Oberfläche 1: Stoppuhr">1. Stoppuhr</button>
+                <button id="tab-btn-2" onclick="switchTab('intervals')" class="px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 text-sm font-medium transition hidden sm:inline-flex" title="Oberfläche 2: Intervalle">2. Intervalle</button>
             </div>
         </div>
 
         <div class="flex items-center gap-2">
             <!-- Nur im Bearbeitungsmodus sichtbar: + Button -->
-            <button id="btn-add-widget" onclick="openAddModal()" class="hidden items-center gap-1.5 h-11 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-sm shadow-sm transition">
+            <button id="btn-add-widget" onclick="handleAddButtonClick()" class="hidden items-center gap-1.5 h-11 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-sm shadow-sm transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 <span>Hinzufügen</span>
             </button>
@@ -146,19 +153,69 @@
         </div>
     </header>
 
-    <!-- Hauptfläche: Feste Ansicht ohne Scrollen (Punkteraster nur im Bearbeitungsmodus) -->
+    <!-- Hauptfläche 1: Stoppuhr-Dashboard (Punkteraster nur im Bearbeitungsmodus) -->
     <main id="canvas-wrapper" class="relative flex-1 overflow-hidden board-bg flex items-start justify-start">
         <div id="board" class="relative origin-top-left">
             <!-- Widgets werden dynamisch hier gerendert -->
         </div>
     </main>
 
+    <!-- Hauptfläche 2: Intervall-Timer + Raster -->
+    <section id="intervals-view" class="relative flex-1 overflow-hidden board-bg hidden">
+        <div id="intervals-scale-wrap" class="w-full h-full flex flex-col lg:flex-row p-3 sm:p-4 gap-3 sm:gap-4 overflow-hidden">
+            <!-- Linker Hauptbereich: Intervalle Timer -->
+            <div class="w-full lg:w-[58%] h-1/2 lg:h-full bg-white rounded-3xl shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] border border-slate-200 flex flex-col overflow-hidden shrink-0">
+                <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+                    <div class="font-extrabold text-lg text-slate-900">Intervalle Timer</div>
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold text-slate-600">Wiederholungen:</label>
+                        <input id="iv-rounds-input" type="number" min="1" max="99" value="3" onchange="updateIntervalConfigFromInputs()" class="w-16 h-9 px-2 rounded-xl border border-slate-300 font-mono-num font-bold text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- Live-Timer-Anzeige -->
+                <div id="iv-live-banner" class="px-5 py-3 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+                    <div class="min-w-0">
+                        <div id="iv-phase-label" class="text-xs uppercase tracking-wider font-bold text-emerald-400 truncate">Bereit – 1. Aufgabe</div>
+                        <div id="iv-round-label" class="text-xs text-slate-300 font-semibold mt-0.5">Runde 1 / 3</div>
+                    </div>
+                    <div id="iv-remaining-display" class="font-mono-num text-4xl sm:text-5xl font-extrabold tracking-tight leading-none">00:30</div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button id="iv-btn-start" onclick="toggleIntervalTimer()" class="h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">Start</button>
+                        <button onclick="resetIntervalTimer()" class="h-11 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition">Reset</button>
+                    </div>
+                </div>
+
+                <!-- Aufgaben & Pausen konfigurieren -->
+                <div id="iv-tasks-list" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3"></div>
+
+                <!-- Aufgabe hinzufügen & Speichern -->
+                <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <button onclick="addIntervalTask()" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs border border-slate-300 transition">
+                        + Aufgabe hinzufügen
+                    </button>
+                    <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+                        <input id="iv-save-name" type="text" placeholder="Name zum Speichern..." class="h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold w-40 sm:w-48 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="saveCurrentIntervalPreset()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shrink-0">
+                            Speichern
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rechter Bereich: Raster mit Widgets -->
+            <div class="w-full lg:w-[42%] h-1/2 lg:h-full rounded-3xl border border-slate-200/80 relative overflow-hidden">
+                <div id="iv-raster-board" class="relative w-full h-full"></div>
+            </div>
+        </div>
+    </section>
+
     <!-- Countdown / Startsignal Overlay -->
     <div id="countdown-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] hidden items-center justify-center pointer-events-none">
         <div id="countdown-number" class="text-[110px] sm:text-[150px] font-extrabold text-white drop-shadow-2xl font-mono-num pop-in">3</div>
     </div>
 
-    <!-- Modal: Neues Widget hinzufügen -->
+    <!-- Modal: Neues Widget hinzufügen (Stoppuhr) -->
     <div id="modal-add" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeAddModal()">
         <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -224,6 +281,55 @@
                     <div><div class="font-bold text-sm">Metronom</div><div class="text-xs text-slate-500">336 × 112 px</div></div>
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Modal: Widget hinzufügen (Intervalle-Raster) -->
+    <div id="modal-iv-add" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeIvAddModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Raster-Widget hinzufügen</h2>
+                    <p class="text-xs text-slate-500">Wähle ein Element für das Raster im Intervall-Tab.</p>
+                </div>
+                <button onclick="closeIvAddModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto custom-scroll grid grid-cols-2 gap-3">
+                <button onclick="addIvWidget('iv_cross')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-cyan-600 text-white flex items-center justify-center font-bold">✚</div>
+                    <div><div class="font-bold text-sm">Sekundenkreuz</div><div class="text-xs text-slate-500">Raster-Feld</div></div>
+                </button>
+                <button onclick="addIvWidget('iv_folder')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold">📁</div>
+                    <div><div class="font-bold text-sm">Ordner</div><div class="text-xs text-slate-500">Gespeicherte Intervalle</div></div>
+                </button>
+                <button onclick="addIvWidget('iv_recent')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">🕘</div>
+                    <div><div class="font-bold text-sm">Zuletzt verwendet</div><div class="text-xs text-slate-500">Zuletzt genutzte Timer</div></div>
+                </button>
+                <button onclick="addIvWidget('iv_volume')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center font-bold">🔊</div>
+                    <div><div class="font-bold text-sm">Lautstärkeregler</div><div class="text-xs text-slate-500">Signal-Lautstärke</div></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Ordner (Gespeicherte Intervall-Timer) -->
+    <div id="modal-iv-folder" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeIvFolderModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Ordner – Gespeicherte Intervalle</h2>
+                    <p class="text-xs text-slate-500">Tippe auf ein gespeichertes Intervall zum Laden.</p>
+                </div>
+                <button onclick="closeIvFolderModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="iv-folder-list" class="p-5 overflow-y-auto custom-scroll space-y-2.5"></div>
         </div>
     </div>
 
@@ -320,7 +426,7 @@
         let activeBoardW = REF_BOARD_W;
         let xRatio = 1;
         let hasInitializedLayout = false;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v9';
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v10';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -338,6 +444,13 @@
             metronome:          { w: 336, h: 112 }
         };
 
+        const IV_WIDGET_SIZES = {
+            iv_cross:  { w: 336, h: 336 },
+            iv_folder: { w: 144, h: 144 },
+            iv_recent: { w: 288, h: 288 },
+            iv_volume: { w: 144, h: 288 }
+        };
+
         let state = {
             widgets: [],
             laps: [],                 // { id, swId, swLabel, lapTime, totalTime, createdAt }
@@ -347,10 +460,22 @@
             nextSwNumber: 1,
             planImages: {},           // widgetId -> dataUrl
             metronomeBpm: 120,
-            bgColor: '#ffffff'
+            bgColor: '#ffffff',
+            intervalConfig: {
+                rounds: 3,
+                tasks: [
+                    { id: 'task_1', name: '1. Aufgabe', workSec: 30, restSec: 15 },
+                    { id: 'task_2', name: '2. Aufgabe', workSec: 30, restSec: 15 }
+                ]
+            },
+            savedIntervals: [],
+            recentIntervalIds: [],
+            signalVolume: 0.8,
+            intervalWidgets: []
         };
 
         const swRuntime = {};
+        let currentTab = 'stopwatch';
         let currentScale = 1;
         let isEditing = false;
         let rankingMode = 'normal';
@@ -359,6 +484,39 @@
         let audioCtx = null;
         let metronomeTimer = null;
         let metronomeRunning = false;
+
+        /* =========================================================
+           TAB-WECHSEL (1. STOPPUHR / 2. INTERVALLE)
+           ========================================================= */
+        function switchTab(tab) {
+            currentTab = tab;
+            const btn1 = document.getElementById('tab-btn-1');
+            const btn2 = document.getElementById('tab-btn-2');
+            const swMain = document.getElementById('canvas-wrapper');
+            const ivSection = document.getElementById('intervals-view');
+
+            if (tab === 'intervals') {
+                btn1.className = 'px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 text-sm font-medium transition';
+                btn2.className = 'px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-sm font-semibold shadow-sm transition';
+                swMain.classList.add('hidden');
+                ivSection.classList.remove('hidden');
+                renderIntervalView();
+            } else {
+                btn1.className = 'px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm font-semibold shadow-sm transition';
+                btn2.className = 'px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 text-sm font-medium transition hidden sm:inline-flex';
+                ivSection.classList.add('hidden');
+                swMain.classList.remove('hidden');
+                fitBoardToViewport();
+            }
+        }
+
+        function handleAddButtonClick() {
+            if (currentTab === 'intervals') {
+                openIvAddModal();
+            } else {
+                openAddModal();
+            }
+        }
 
         /* =========================================================
            HINTERGRUNDFARBE
@@ -478,7 +636,23 @@
                 nextSwNumber: 7,
                 planImages: {},
                 metronomeBpm: 120,
-                bgColor: '#ffffff'
+                bgColor: '#ffffff',
+                intervalConfig: {
+                    rounds: 3,
+                    tasks: [
+                        { id: 'task_1', name: '1. Aufgabe', workSec: 30, restSec: 15 },
+                        { id: 'task_2', name: '2. Aufgabe', workSec: 30, restSec: 15 }
+                    ]
+                },
+                savedIntervals: [],
+                recentIntervalIds: [],
+                signalVolume: 0.8,
+                intervalWidgets: [
+                    { id: 'ivw_recent', type: 'iv_recent', x: 24,  y: 24,  w: 288, h: 288 },
+                    { id: 'ivw_vol',    type: 'iv_volume', x: 336, y: 24,  w: 144, h: 288 },
+                    { id: 'ivw_cross',  type: 'iv_cross',  x: 144, y: 336, w: 336, h: 336 },
+                    { id: 'ivw_folder', type: 'iv_folder', x: 336, y: 696, w: 144, h: 144 }
+                ]
             };
         }
 
@@ -508,6 +682,12 @@
                     if (!Array.isArray(parsed.selectedResetSwIds) && Array.isArray(parsed.selectedSwIds)) {
                         state.selectedResetSwIds = [...parsed.selectedSwIds];
                     }
+                    if (!state.intervalConfig || !Array.isArray(state.intervalConfig.tasks) || state.intervalConfig.tasks.length === 0) {
+                        state.intervalConfig = getDefaultState().intervalConfig;
+                    }
+                    if (!Array.isArray(state.intervalWidgets) || state.intervalWidgets.length === 0) {
+                        state.intervalWidgets = getDefaultState().intervalWidgets;
+                    }
                     hadSavedState = true;
                 } else {
                     state = getDefaultState();
@@ -533,6 +713,7 @@
                     swRuntime[w.id] = { running: false, startPerf: 0, elapsed: 0, lastLapTotal: 0 };
                 }
             });
+            resetIntervalTimer(true);
             hasInitializedLayout = true;
         }
 
@@ -549,23 +730,36 @@
         }
 
         /* =========================================================
-           AUDIO, METRONOM & SPRACHAUSGABE
+           AUDIO, METRONOM, INTERVALL-TIMER & SPRACHAUSGABE
            ========================================================= */
-        function playBeep(freq = 880, duration = 0.18) {
+        function playBeep(freq = 880, duration = 0.18, volOverride = null) {
             try {
+                const vol = Math.max(0, Math.min(1, volOverride !== null ? volOverride : (state.signalVolume ?? 0.8)));
+                if (vol <= 0.001) return;
                 if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 if (audioCtx.state === 'suspended') audioCtx.resume();
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
                 osc.type = 'sine';
                 osc.frequency.value = freq;
-                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.35 * vol, audioCtx.currentTime);
                 gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
                 osc.start();
                 osc.stop(audioCtx.currentTime + duration);
             } catch (e) {}
+        }
+
+        function setSignalVolume(val) {
+            state.signalVolume = Math.max(0, Math.min(1, parseFloat(val) || 0));
+            saveState();
+            document.querySelectorAll('.iv-vol-slider').forEach(s => {
+                s.value = state.signalVolume;
+            });
+            document.querySelectorAll('.iv-vol-label').forEach(el => {
+                el.textContent = Math.round(state.signalVolume * 100) + '%';
+            });
         }
 
         function pulseMetronomeVisual() {
@@ -626,6 +820,526 @@
             });
         }
 
+        /* =========================================================
+           INTERVALL-TIMER LOGIK
+           ========================================================= */
+        let ivTimer = {
+            running: false,
+            round: 1,
+            taskIndex: 0,
+            phase: 'work', // 'work' | 'rest'
+            remainingSec: 30,
+            lastTickPerf: 0,
+            finished: false
+        };
+
+        function buildIntervalPhases() {
+            const cfg = state.intervalConfig || getDefaultState().intervalConfig;
+            const phases = [];
+            (cfg.tasks || []).forEach((t, idx) => {
+                const work = Math.max(1, parseInt(t.workSec, 10) || 10);
+                const rest = Math.max(0, parseInt(t.restSec, 10) || 0);
+                phases.push({ taskIndex: idx, taskName: t.name || `${idx + 1}. Aufgabe`, phase: 'work', sec: work });
+                if (rest > 0) {
+                    phases.push({ taskIndex: idx, taskName: t.name || `${idx + 1}. Aufgabe`, phase: 'rest', sec: rest });
+                }
+            });
+            return phases;
+        }
+
+        function resetIntervalTimer(silent = false) {
+            ivTimer.running = false;
+            ivTimer.finished = false;
+            ivTimer.round = 1;
+            ivTimer.taskIndex = 0;
+            const phases = buildIntervalPhases();
+            if (phases.length > 0) {
+                ivTimer.phase = phases[0].phase;
+                ivTimer.remainingSec = phases[0].sec;
+            } else {
+                ivTimer.phase = 'work';
+                ivTimer.remainingSec = 30;
+            }
+            updateIntervalTimerDisplay();
+            if (!silent) showToast('Intervall-Timer zurückgesetzt');
+        }
+
+        function toggleIntervalTimer() {
+            if (isEditing) return;
+            const phases = buildIntervalPhases();
+            if (phases.length === 0) return;
+
+            if (ivTimer.finished) {
+                resetIntervalTimer(true);
+            }
+            if (ivTimer.running) {
+                ivTimer.running = false;
+            } else {
+                ivTimer.running = true;
+                ivTimer.lastTickPerf = performance.now();
+                playBeep(760, 0.14);
+            }
+            updateIntervalTimerDisplay();
+        }
+
+        function stepIntervalTimer(nowPerf) {
+            if (!ivTimer.running) return;
+            const elapsedSec = Math.floor((nowPerf - ivTimer.lastTickPerf) / 1000);
+            if (elapsedSec <= 0) return;
+            ivTimer.lastTickPerf += elapsedSec * 1000;
+
+            let rem = ivTimer.remainingSec - elapsedSec;
+            const phases = buildIntervalPhases();
+            const totalRounds = Math.max(1, parseInt(state.intervalConfig.rounds, 10) || 1);
+
+            while (rem <= 0 && ivTimer.running) {
+                const currentIdx = phases.findIndex(p => p.taskIndex === ivTimer.taskIndex && p.phase === ivTimer.phase);
+                const nextIdx = currentIdx + 1;
+                if (nextIdx < phases.length) {
+                    const nextP = phases[nextIdx];
+                    ivTimer.taskIndex = nextP.taskIndex;
+                    ivTimer.phase = nextP.phase;
+                    rem += nextP.sec;
+                    playBeep(nextP.phase === 'work' ? 880 : 560, 0.2);
+                } else if (ivTimer.round < totalRounds) {
+                    ivTimer.round++;
+                    const firstP = phases[0];
+                    ivTimer.taskIndex = firstP.taskIndex;
+                    ivTimer.phase = firstP.phase;
+                    rem += firstP.sec;
+                    playBeep(880, 0.2);
+                } else {
+                    rem = 0;
+                    ivTimer.running = false;
+                    ivTimer.finished = true;
+                    playBeep(1040, 0.35);
+                    break;
+                }
+            }
+            ivTimer.remainingSec = rem;
+            updateIntervalTimerDisplay();
+        }
+
+        function formatSecondsMMSS(sec) {
+            const s = Math.max(0, Math.ceil(sec));
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        }
+
+        function updateIntervalTimerDisplay() {
+            const phaseEl = document.getElementById('iv-phase-label');
+            const roundEl = document.getElementById('iv-round-label');
+            const dispEl = document.getElementById('iv-remaining-display');
+            const startBtn = document.getElementById('iv-btn-start');
+            if (!phaseEl || !roundEl || !dispEl || !startBtn) return;
+
+            const totalRounds = Math.max(1, parseInt(state.intervalConfig.rounds, 10) || 1);
+            const tasks = state.intervalConfig.tasks || [];
+            const currentTask = tasks[ivTimer.taskIndex] || tasks[0] || { name: '1. Aufgabe' };
+            const taskTitle = currentTask.name || `${ivTimer.taskIndex + 1}. Aufgabe`;
+
+            if (ivTimer.finished) {
+                phaseEl.textContent = 'Fertig!';
+                phaseEl.className = 'text-xs uppercase tracking-wider font-bold text-amber-400 truncate';
+            } else if (ivTimer.phase === 'rest') {
+                phaseEl.textContent = `Pause (${taskTitle})`;
+                phaseEl.className = 'text-xs uppercase tracking-wider font-bold text-sky-400 truncate';
+            } else {
+                phaseEl.textContent = taskTitle;
+                phaseEl.className = 'text-xs uppercase tracking-wider font-bold text-emerald-400 truncate';
+            }
+
+            roundEl.textContent = `Runde ${ivTimer.round} / ${totalRounds}`;
+            dispEl.textContent = formatSecondsMMSS(ivTimer.remainingSec);
+
+            if (ivTimer.running) {
+                startBtn.className = 'h-11 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition';
+                startBtn.textContent = 'Pause';
+            } else {
+                startBtn.className = 'h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition';
+                startBtn.textContent = 'Start';
+            }
+        }
+
+        function renderIntervalTasksEditor() {
+            const container = document.getElementById('iv-tasks-list');
+            const roundsInput = document.getElementById('iv-rounds-input');
+            if (!container) return;
+
+            if (roundsInput && document.activeElement !== roundsInput) {
+                roundsInput.value = state.intervalConfig.rounds || 3;
+            }
+
+            const tasks = state.intervalConfig.tasks || [];
+            container.innerHTML = tasks.map((t, idx) => `
+                <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <input type="text" value="${t.name || (idx + 1) + '. Aufgabe'}" onchange="updateTaskField(${idx}, 'name', this.value)" class="font-bold text-sm text-slate-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200 flex-1 min-w-0">
+                        ${tasks.length > 1 ? `<button onclick="removeIntervalTask(${idx})" class="h-8 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200">Entfernen</button>` : ''}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
+                            <span>Aufgabe (Sek.)</span>
+                            <input type="number" min="1" max="3600" value="${t.workSec}" onchange="updateTaskField(${idx}, 'workSec', this.value)" class="w-16 h-8 px-2 rounded-lg border border-slate-300 font-mono-num text-right font-bold">
+                        </label>
+                        <label class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
+                            <span>Pause (Sek.)</span>
+                            <input type="number" min="0" max="3600" value="${t.restSec}" onchange="updateTaskField(${idx}, 'restSec', this.value)" class="w-16 h-8 px-2 rounded-lg border border-slate-300 font-mono-num text-right font-bold">
+                        </label>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateIntervalConfigFromInputs() {
+            const roundsInput = document.getElementById('iv-rounds-input');
+            state.intervalConfig.rounds = Math.max(1, Math.min(99, parseInt(roundsInput?.value, 10) || 1));
+            saveState();
+            if (!ivTimer.running) {
+                resetIntervalTimer(true);
+            } else {
+                updateIntervalTimerDisplay();
+            }
+        }
+
+        function updateTaskField(idx, field, val) {
+            const t = state.intervalConfig.tasks[idx];
+            if (!t) return;
+            if (field === 'name') {
+                t.name = val.trim() || `${idx + 1}. Aufgabe`;
+            } else if (field === 'workSec') {
+                t.workSec = Math.max(1, Math.min(3600, parseInt(val, 10) || 10));
+            } else if (field === 'restSec') {
+                t.restSec = Math.max(0, Math.min(3600, parseInt(val, 10) || 0));
+            }
+            saveState();
+            if (!ivTimer.running) {
+                resetIntervalTimer(true);
+            }
+            renderIntervalTasksEditor();
+        }
+
+        function addIntervalTask() {
+            const nextNum = (state.intervalConfig.tasks?.length || 0) + 1;
+            state.intervalConfig.tasks.push({
+                id: 'task_' + Date.now() + '_' + nextNum,
+                name: `${nextNum}. Aufgabe`,
+                workSec: 30,
+                restSec: 15
+            });
+            saveState();
+            renderIntervalTasksEditor();
+            if (!ivTimer.running) resetIntervalTimer(true);
+        }
+
+        function removeIntervalTask(idx) {
+            if ((state.intervalConfig.tasks?.length || 0) <= 1) return;
+            state.intervalConfig.tasks.splice(idx, 1);
+            saveState();
+            renderIntervalTasksEditor();
+            if (!ivTimer.running) resetIntervalTimer(true);
+        }
+
+        function saveCurrentIntervalPreset() {
+            const nameInput = document.getElementById('iv-save-name');
+            const rawName = (nameInput?.value || '').trim();
+            const presetName = rawName || `Intervall ${state.savedIntervals.length + 1}`;
+            const snapshot = {
+                id: 'preset_' + Date.now(),
+                name: presetName,
+                rounds: state.intervalConfig.rounds || 3,
+                tasks: (state.intervalConfig.tasks || []).map(t => ({ ...t }))
+            };
+            state.savedIntervals.unshift(snapshot);
+            recordRecentInterval(snapshot.id);
+            saveState();
+            if (nameInput) nameInput.value = '';
+            renderIntervalView();
+            showToast(`„${presetName}“ gespeichert!`);
+        }
+
+        function recordRecentInterval(presetId) {
+            state.recentIntervalIds = [
+                presetId,
+                ...(state.recentIntervalIds || []).filter(id => id !== presetId)
+            ].slice(0, 5);
+        }
+
+        function loadIntervalPreset(presetId) {
+            const found = (state.savedIntervals || []).find(p => p.id === presetId);
+            if (!found) return;
+            state.intervalConfig = {
+                rounds: found.rounds || 3,
+                tasks: (found.tasks || []).map((t, i) => ({
+                    id: t.id || `task_${i + 1}`,
+                    name: t.name || `${i + 1}. Aufgabe`,
+                    workSec: Math.max(1, parseInt(t.workSec, 10) || 10),
+                    restSec: Math.max(0, parseInt(t.restSec, 10) || 0)
+                }))
+            };
+            recordRecentInterval(found.id);
+            saveState();
+            resetIntervalTimer(true);
+            renderIntervalView();
+            closeIvFolderModal();
+            showToast(`„${found.name}“ geladen`);
+        }
+
+        function deleteIntervalPreset(presetId, e) {
+            if (e) e.stopPropagation();
+            state.savedIntervals = (state.savedIntervals || []).filter(p => p.id !== presetId);
+            state.recentIntervalIds = (state.recentIntervalIds || []).filter(id => id !== presetId);
+            saveState();
+            renderIntervalView();
+            renderIvFolderList();
+        }
+
+        function openIvFolderModal() {
+            renderIvFolderList();
+            document.getElementById('modal-iv-folder').classList.remove('hidden');
+            document.getElementById('modal-iv-folder').classList.add('flex');
+        }
+
+        function closeIvFolderModal() {
+            document.getElementById('modal-iv-folder').classList.add('hidden');
+            document.getElementById('modal-iv-folder').classList.remove('flex');
+        }
+
+        function renderIvFolderList() {
+            const list = document.getElementById('iv-folder-list');
+            if (!list) return;
+            if (!state.savedIntervals || state.savedIntervals.length === 0) {
+                list.innerHTML = '<div class="text-center text-slate-400 text-sm py-8">Noch keine Intervalle gespeichert.</div>';
+                return;
+            }
+            list.innerHTML = state.savedIntervals.map(p => `
+                <div onclick="loadIntervalPreset('${p.id}')" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex items-center justify-between gap-3 cursor-pointer transition">
+                    <div class="min-w-0">
+                        <div class="font-bold text-sm text-slate-900 truncate">${p.name}</div>
+                        <div class="text-xs text-slate-500">${p.rounds} Runden · ${(p.tasks || []).length} Aufgaben</div>
+                    </div>
+                    <button onclick="deleteIntervalPreset('${p.id}', event)" class="h-9 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 shrink-0">Löschen</button>
+                </div>
+            `).join('');
+        }
+
+        /* =========================================================
+           RASTER-WIDGETS IM INTERVALL-TAB
+           ========================================================= */
+        function renderIntervalView() {
+            renderIntervalTasksEditor();
+            updateIntervalTimerDisplay();
+            renderIntervalRasterBoard();
+        }
+
+        function renderIntervalRasterBoard() {
+            const board = document.getElementById('iv-raster-board');
+            if (!board) return;
+            board.innerHTML = '';
+
+            (state.intervalWidgets || []).forEach(w => {
+                const el = document.createElement('div');
+                el.id = 'iv-widget-' + w.id;
+                el.dataset.id = w.id;
+                el.className = 'iv-widget-card rounded-3xl bg-white shadow-[0_6px_20px_-6px_rgba(15,23,42,0.12)] flex flex-col overflow-visible';
+                el.style.left = (w.x || 0) + 'px';
+                el.style.top = (w.y || 0) + 'px';
+                el.style.width = (w.w || 144) + 'px';
+                el.style.height = (w.h || 144) + 'px';
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'delete-badge absolute -top-3 -left-3 w-8 h-8 rounded-full bg-rose-600 hover:bg-rose-700 text-white shadow-lg items-center justify-center z-30 border-2 border-white active:scale-90 transition';
+                delBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14"/></svg>';
+                delBtn.addEventListener('pointerdown', e => e.stopPropagation());
+                delBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    removeIvWidget(w.id);
+                });
+                el.appendChild(delBtn);
+
+                const content = document.createElement('div');
+                content.className = 'w-full h-full rounded-3xl overflow-hidden flex flex-col';
+                content.innerHTML = buildIvWidgetHTML(w);
+                el.appendChild(content);
+
+                el.addEventListener('pointerdown', startIvDrag);
+                board.appendChild(el);
+            });
+            updateClockAndCross();
+        }
+
+        function buildIvWidgetHTML(w) {
+            if (w.type === 'iv_cross') {
+                return `
+                    <div class="w-full h-full bg-white p-4 flex flex-col items-center justify-center">
+                        <svg viewBox="0 0 120 120" class="w-full h-full">
+                            <circle cx="60" cy="60" r="54" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+                            ${buildSecondTicksSVG(54, 8, 4)}
+                            <line x1="60" y1="6" x2="60" y2="20" stroke="#0f172a" stroke-width="4"/>
+                            <line x1="114" y1="60" x2="100" y2="60" stroke="#0f172a" stroke-width="4"/>
+                            <line x1="60" y1="114" x2="60" y2="100" stroke="#0f172a" stroke-width="4"/>
+                            <line x1="6" y1="60" x2="20" y2="60" stroke="#0f172a" stroke-width="4"/>
+                            <text x="60" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">60</text>
+                            <text x="90" y="64" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">15</text>
+                            <text x="60" y="94" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">30</text>
+                            <text x="30" y="64" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">45</text>
+                            <g class="cross-hand" transform="rotate(0 60 60)">
+                                <line x1="60" y1="60" x2="60" y2="14" stroke="#e11d48" stroke-width="4" stroke-linecap="round"/>
+                                <line x1="60" y1="60" x2="106" y2="60" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
+                                <line x1="60" y1="60" x2="60" y2="106" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/>
+                                <line x1="60" y1="60" x2="14" y2="60" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+                                <circle cx="60" cy="60" r="5" fill="#0f172a"/>
+                            </g>
+                        </svg>
+                    </div>
+                `;
+            }
+
+            if (w.type === 'iv_folder') {
+                return `
+                    <button onclick="if(!isEditing) openIvFolderModal()" class="w-full h-full bg-white hover:bg-amber-50/40 p-3 flex flex-col items-center justify-center gap-1.5 transition">
+                        <span class="text-3xl">📁</span>
+                        <span class="text-xs font-extrabold text-slate-900">Ordner</span>
+                        <span class="text-[11px] font-semibold text-slate-500">${(state.savedIntervals || []).length} gespeichert</span>
+                    </button>
+                `;
+            }
+
+            if (w.type === 'iv_recent') {
+                const recents = (state.recentIntervalIds || [])
+                    .map(id => (state.savedIntervals || []).find(p => p.id === id))
+                    .filter(Boolean);
+                const listHtml = recents.length === 0
+                    ? '<div class="text-xs text-slate-400 text-center py-6">Noch keine zuletzt verwendeten Intervalle.</div>'
+                    : recents.map(p => `
+                        <button onclick="if(!isEditing) loadIntervalPreset('${p.id}')" class="w-full text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/70 transition flex items-center justify-between gap-2">
+                            <span class="font-bold text-xs text-slate-800 truncate">${p.name}</span>
+                            <span class="text-[11px] font-mono-num font-bold text-slate-500 shrink-0">${p.rounds}R</span>
+                        </button>
+                    `).join('');
+                return `
+                    <div class="w-full h-full bg-white p-4 flex flex-col">
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700 pb-2 border-b border-slate-100 shrink-0">
+                            Zuletzt verwendete Intervalle Timer
+                        </div>
+                        <div class="flex-1 overflow-y-auto custom-scroll pt-2 space-y-1.5">
+                            ${listHtml}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (w.type === 'iv_volume') {
+                const pct = Math.round((state.signalVolume ?? 0.8) * 100);
+                return `
+                    <div class="w-full h-full bg-white p-3 flex flex-col items-center justify-between gap-2">
+                        <div class="text-[11px] font-extrabold text-slate-800 text-center leading-tight">Lautstärke-<br>regler</div>
+                        <input type="range" min="0" max="1" step="0.05" value="${state.signalVolume ?? 0.8}" oninput="setSignalVolume(this.value)" class="iv-vol-slider w-28 accent-slate-900 cursor-pointer">
+                        <div class="iv-vol-label font-mono-num text-xs font-extrabold text-slate-700">${pct}%</div>
+                    </div>
+                `;
+            }
+
+            return '';
+        }
+
+        function openIvAddModal() {
+            document.getElementById('modal-iv-add').classList.remove('hidden');
+            document.getElementById('modal-iv-add').classList.add('flex');
+        }
+
+        function closeIvAddModal() {
+            document.getElementById('modal-iv-add').classList.add('hidden');
+            document.getElementById('modal-iv-add').classList.remove('flex');
+        }
+
+        function addIvWidget(type) {
+            const size = IV_WIDGET_SIZES[type] || { w: 144, h: 144 };
+            state.intervalWidgets.push({
+                id: type + '_' + Date.now(),
+                type,
+                x: 48,
+                y: 48,
+                w: size.w,
+                h: size.h
+            });
+            saveState();
+            closeIvAddModal();
+            renderIntervalRasterBoard();
+            showToast('Raster-Widget hinzugefügt!');
+        }
+
+        function removeIvWidget(id) {
+            state.intervalWidgets = (state.intervalWidgets || []).filter(w => w.id !== id);
+            saveState();
+            renderIntervalRasterBoard();
+        }
+
+        let ivDragData = null;
+        function startIvDrag(e) {
+            if (!isEditing) return;
+            if (e.target.closest('.delete-badge')) return;
+            if (e.target.closest('input')) return;
+            const el = e.currentTarget;
+            const id = el.dataset.id;
+            const w = (state.intervalWidgets || []).find(x => x.id === id);
+            if (!w) return;
+
+            e.preventDefault();
+            el.setPointerCapture(e.pointerId);
+            el.classList.add('dragging');
+
+            ivDragData = {
+                el,
+                w,
+                startX: e.clientX,
+                startY: e.clientY,
+                origX: w.x || 0,
+                origY: w.y || 0
+            };
+
+            el.addEventListener('pointermove', onIvDrag);
+            el.addEventListener('pointerup', endIvDrag);
+            el.addEventListener('pointercancel', endIvDrag);
+        }
+
+        function onIvDrag(e) {
+            if (!ivDragData) return;
+            const board = document.getElementById('iv-raster-board');
+            const maxX = Math.max(0, (board ? board.clientWidth : 600) - (ivDragData.w.w || 144));
+            const maxY = Math.max(0, (board ? board.clientHeight : 800) - (ivDragData.w.h || 144));
+            const nx = Math.min(maxX, Math.max(0, ivDragData.origX + (e.clientX - ivDragData.startX)));
+            const ny = Math.min(maxY, Math.max(0, ivDragData.origY + (e.clientY - ivDragData.startY)));
+            ivDragData.el.style.left = nx + 'px';
+            ivDragData.el.style.top = ny + 'px';
+            ivDragData.w.x = nx;
+            ivDragData.w.y = ny;
+            saveState();
+        }
+
+        function endIvDrag(e) {
+            if (!ivDragData) return;
+            const { el, w } = ivDragData;
+            el.classList.remove('dragging');
+            el.removeEventListener('pointermove', onIvDrag);
+            el.removeEventListener('pointerup', endIvDrag);
+            el.removeEventListener('pointercancel', endIvDrag);
+
+            const board = document.getElementById('iv-raster-board');
+            const maxX = Math.max(0, (board ? board.clientWidth : 600) - (w.w || 144));
+            const maxY = Math.max(0, (board ? board.clientHeight : 800) - (w.h || 144));
+            const snappedX = Math.round((ivDragData.origX + (e.clientX - ivDragData.startX)) / GRID) * GRID;
+            const snappedY = Math.round((ivDragData.origY + (e.clientY - ivDragData.startY)) / GRID) * GRID;
+            w.x = Math.min(maxX, Math.max(0, snappedX));
+            w.y = Math.min(maxY, Math.max(0, snappedY));
+            el.style.left = w.x + 'px';
+            el.style.top = w.y + 'px';
+
+            ivDragData = null;
+            saveState();
+        }
+
         function speakText(text) {
             try {
                 if ('speechSynthesis' in window) {
@@ -633,6 +1347,7 @@
                     const u = new SpeechSynthesisUtterance(text);
                     u.lang = 'de-DE';
                     u.rate = 1.05;
+                    u.volume = Math.max(0, Math.min(1, state.signalVolume ?? 0.8));
                     window.speechSynthesis.speak(u);
                 }
             } catch (e) {}
@@ -1230,6 +1945,9 @@
                     updateStopwatchDisplay(w.id, nowPerf);
                 }
             });
+            if (ivTimer.running) {
+                stepIntervalTimer(nowPerf);
+            }
             requestAnimationFrame(loop);
         }
 
@@ -1260,6 +1978,7 @@
         function toggleEditMode() {
             isEditing = !isEditing;
             const wrapper = document.getElementById('canvas-wrapper');
+            const ivSection = document.getElementById('intervals-view');
             const addBtn = document.getElementById('btn-add-widget');
             const btnToggle = document.getElementById('btn-toggle-edit');
             const iconEdit = document.getElementById('icon-edit');
@@ -1268,6 +1987,7 @@
 
             if (isEditing) {
                 wrapper.classList.add('editing');
+                ivSection.classList.add('editing');
                 addBtn.classList.remove('hidden');
                 addBtn.classList.add('flex');
                 btnToggle.classList.remove('bg-slate-900', 'hover:bg-slate-800');
@@ -1277,6 +1997,7 @@
                 labelEdit.textContent = 'Fertig';
             } else {
                 wrapper.classList.remove('editing');
+                ivSection.classList.remove('editing');
                 addBtn.classList.add('hidden');
                 addBtn.classList.remove('flex');
                 btnToggle.classList.add('bg-slate-900', 'hover:bg-slate-800');
@@ -1433,6 +2154,7 @@
             saveState();
             closeSettingsModal();
             renderBoard();
+            if (currentTab === 'intervals') renderIntervalView();
             showToast('Einstellungen gespeichert');
         }
 
@@ -1444,6 +2166,7 @@
             saveState();
             closeSettingsModal();
             renderBoard();
+            if (currentTab === 'intervals') renderIntervalView();
             showToast('Standard-Layout wiederhergestellt');
         }
 
@@ -1505,6 +2228,7 @@
         window.onload = function() {
             loadState();
             renderBoard();
+            renderIntervalView();
             setInterval(updateClockAndCross, 100);
             requestAnimationFrame(loop);
         };
