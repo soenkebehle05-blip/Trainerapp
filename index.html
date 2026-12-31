@@ -13,6 +13,7 @@
             --grid-size: 48px;
             --board-w: 1792px;
             --board-h: 1136px;
+            --bg-color: #ffffff;
         }
         * {
             box-sizing: border-box;
@@ -27,15 +28,17 @@
             height: 100%;
             overflow: hidden;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #ffffff;
+            background-color: var(--bg-color);
         }
         .font-mono-num {
             font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
             font-variant-numeric: tabular-nums;
         }
-        /* Dezentes Punkteraster (Dot-Grid) wie in der Skizze */
-        .dot-grid {
-            background-color: #ffffff;
+        /* Hintergrundfarbe standardmäßig, Punkteraster nur im Bearbeitungsmodus */
+        .board-bg {
+            background-color: var(--bg-color);
+        }
+        .editing .board-bg {
             background-image: radial-gradient(#d1d5db 1.8px, transparent 1.8px);
             background-size: var(--grid-size) var(--grid-size);
             background-position: 24px 24px;
@@ -43,6 +46,7 @@
         #board {
             width: var(--board-w);
             height: var(--board-h);
+            z-index: 10;
         }
         /* Wackel-Animation im Bearbeitungsmodus (iPhone-Style) */
         @keyframes jiggle {
@@ -63,6 +67,7 @@
             position: absolute;
             touch-action: none;
             transition: box-shadow 0.15s ease;
+            z-index: 10;
         }
         .widget-card.dragging {
             z-index: 999 !important;
@@ -116,9 +121,6 @@
                 <button class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm font-semibold shadow-sm" title="Oberfläche 1: Stoppuhr">1. Stoppuhr</button>
                 <button onclick="showToast('Oberfläche 2 (Intervall-Timer) bauen wir im nächsten Schritt dazu!')" class="px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 text-sm font-medium transition hidden sm:inline-flex">2. Intervalle</button>
             </div>
-            <span id="edit-mode-hint" class="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
-                Bearbeitungsmodus aktiv – Ziehe Elemente auf dem Raster (1792 × 1136 px)
-            </span>
         </div>
 
         <div class="flex items-center gap-2">
@@ -143,8 +145,8 @@
         </div>
     </header>
 
-    <!-- Hauptfläche: Feste Ansicht ohne Scrollen mit Punkteraster (Dot-Grid) -->
-    <main id="canvas-wrapper" class="relative flex-1 overflow-hidden dot-grid flex items-start justify-start">
+    <!-- Hauptfläche: Feste Ansicht ohne Scrollen (Punkteraster nur im Bearbeitungsmodus) -->
+    <main id="canvas-wrapper" class="relative flex-1 overflow-hidden board-bg flex items-start justify-start">
         <div id="board" class="relative origin-top-left">
             <!-- Widgets werden dynamisch hier gerendert -->
         </div>
@@ -161,7 +163,7 @@
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <div>
                     <h2 class="text-lg font-bold text-slate-900">Widget hinzufügen</h2>
-                    <p class="text-xs text-slate-500">Tippe auf ein Element, um es auf dem Punkteraster zu platzieren.</p>
+                    <p class="text-xs text-slate-500">Tippe auf ein Element, um es auf dem Raster zu platzieren.</p>
                 </div>
                 <button onclick="closeAddModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -234,8 +236,27 @@
                 </button>
             </div>
             <div class="p-6 overflow-y-auto custom-scroll space-y-6">
-                <!-- Beliebige Stoppuhren Auswahl -->
+                <!-- Hintergrundfarbe -->
                 <div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Hintergrundfarbe</h3>
+                    <p class="text-xs text-slate-500 mb-3">Wähle die Hintergrundfarbe hinter den Widgets (sichtbar außerhalb des Bearbeitungsmodus):</p>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="selectPresetBg('#ffffff')" data-bg="#ffffff" class="bg-preset-btn w-9 h-9 rounded-full bg-white border-2 border-slate-300 shadow-sm transition" title="Weiß"></button>
+                        <button type="button" onclick="selectPresetBg('#f1f5f9')" data-bg="#f1f5f9" class="bg-preset-btn w-9 h-9 rounded-full bg-slate-100 border-2 border-slate-300 shadow-sm transition" title="Hellgrau"></button>
+                        <button type="button" onclick="selectPresetBg('#e0f2fe')" data-bg="#e0f2fe" class="bg-preset-btn w-9 h-9 rounded-full bg-sky-100 border-2 border-slate-300 shadow-sm transition" title="Hellblau"></button>
+                        <button type="button" onclick="selectPresetBg('#dcfce7')" data-bg="#dcfce7" class="bg-preset-btn w-9 h-9 rounded-full bg-emerald-100 border-2 border-slate-300 shadow-sm transition" title="Hellgrün"></button>
+                        <button type="button" onclick="selectPresetBg('#fef3c7')" data-bg="#fef3c7" class="bg-preset-btn w-9 h-9 rounded-full bg-amber-100 border-2 border-slate-300 shadow-sm transition" title="Warmgelb"></button>
+                        <button type="button" onclick="selectPresetBg('#fae8ff')" data-bg="#fae8ff" class="bg-preset-btn w-9 h-9 rounded-full bg-fuchsia-100 border-2 border-slate-300 shadow-sm transition" title="Flieder"></button>
+                        <button type="button" onclick="selectPresetBg('#0f172a')" data-bg="#0f172a" class="bg-preset-btn w-9 h-9 rounded-full bg-slate-900 border-2 border-slate-300 shadow-sm transition" title="Dunkel"></button>
+                        <label class="inline-flex items-center gap-2 px-3 h-9 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input id="settings-bg-color" type="color" value="#ffffff" oninput="applyBgColor(this.value)" class="w-6 h-6 p-0 border-0 bg-transparent cursor-pointer">
+                            <span>Eigene Farbe</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Beliebige Stoppuhren Auswahl -->
+                <div class="border-t border-slate-100 pt-5">
                     <h3 class="text-sm font-bold text-slate-800 mb-1">Auswahl für „Beliebige starten / zurücksetzen“</h3>
                     <p class="text-xs text-slate-500 mb-3">Wähle die Stoppuhren aus, die beim Tippen auf „Beliebige starten“ oder „Beliebige zurücksetzen“ gesteuert werden:</p>
                     <div id="settings-sw-list" class="grid grid-cols-2 gap-2"></div>
@@ -291,7 +312,7 @@
         let activeBoardW = REF_BOARD_W;
         let xRatio = 1;
         let hasInitializedLayout = false;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v7';
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v8';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -316,7 +337,8 @@
             delaySeconds: 3,
             nextSwNumber: 1,
             planImages: {},    // widgetId -> dataUrl
-            metronomeBpm: 120
+            metronomeBpm: 120,
+            bgColor: '#ffffff'
         };
 
         const swRuntime = {};
@@ -328,6 +350,28 @@
         let audioCtx = null;
         let metronomeTimer = null;
         let metronomeRunning = false;
+
+        /* =========================================================
+           HINTERGRUNDFARBE
+           ========================================================= */
+        function applyBgColor(color) {
+            const safe = /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#ffffff';
+            state.bgColor = safe;
+            document.documentElement.style.setProperty('--bg-color', safe);
+            const picker = document.getElementById('settings-bg-color');
+            if (picker) picker.value = safe;
+            document.querySelectorAll('.bg-preset-btn').forEach(btn => {
+                const match = btn.dataset.bg?.toLowerCase() === safe.toLowerCase();
+                btn.classList.toggle('ring-2', match);
+                btn.classList.toggle('ring-blue-600', match);
+                btn.classList.toggle('scale-110', match);
+            });
+        }
+
+        function selectPresetBg(color) {
+            applyBgColor(color);
+            saveState();
+        }
 
         /* =========================================================
            ANSICHT OHNE SCROLLEN EINPASSEN (NUR LINKS/RECHTS OHNE RAND, HÖHE UNVERÄNDERT)
@@ -423,7 +467,8 @@
                 delaySeconds: 3,
                 nextSwNumber: 7,
                 planImages: {},
-                metronomeBpm: 120
+                metronomeBpm: 120,
+                bgColor: '#ffffff'
             };
         }
 
@@ -455,6 +500,7 @@
                 console.warn('Konnte Zustand nicht laden:', e);
                 state = getDefaultState();
             }
+            applyBgColor(state.bgColor || '#ffffff');
             computeHorizontalBoardMetrics();
             state.widgets.forEach(w => {
                 const targetSize = WIDGET_SIZES[w.type];
@@ -1199,7 +1245,6 @@
             isEditing = !isEditing;
             const wrapper = document.getElementById('canvas-wrapper');
             const addBtn = document.getElementById('btn-add-widget');
-            const hint = document.getElementById('edit-mode-hint');
             const btnToggle = document.getElementById('btn-toggle-edit');
             const iconEdit = document.getElementById('icon-edit');
             const iconDone = document.getElementById('icon-done');
@@ -1209,7 +1254,6 @@
                 wrapper.classList.add('editing');
                 addBtn.classList.remove('hidden');
                 addBtn.classList.add('flex');
-                hint.classList.remove('hidden');
                 btnToggle.classList.remove('bg-slate-900', 'hover:bg-slate-800');
                 btnToggle.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
                 iconEdit.classList.add('hidden');
@@ -1219,7 +1263,6 @@
                 wrapper.classList.remove('editing');
                 addBtn.classList.add('hidden');
                 addBtn.classList.remove('flex');
-                hint.classList.add('hidden');
                 btnToggle.classList.add('bg-slate-900', 'hover:bg-slate-800');
                 btnToggle.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
                 iconEdit.classList.remove('hidden');
@@ -1333,6 +1376,7 @@
         }
 
         function openSettingsModal() {
+            applyBgColor(state.bgColor || '#ffffff');
             const listEl = document.getElementById('settings-sw-list');
             const sws = state.widgets.filter(w => isStopwatch(w.type));
             if (sws.length === 0) {
@@ -1360,6 +1404,8 @@
             const cbs = document.querySelectorAll('.sw-select-cb:checked');
             state.selectedSwIds = Array.from(cbs).map(cb => cb.value);
             state.delaySeconds = Math.max(1, Math.min(30, parseInt(document.getElementById('settings-delay').value, 10) || 3));
+            const picker = document.getElementById('settings-bg-color');
+            if (picker) applyBgColor(picker.value);
             saveState();
             closeSettingsModal();
             renderBoard();
