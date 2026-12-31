@@ -299,8 +299,8 @@
             btn_delay:          { w: 112, h: 112 },
             btn_reset_all:      { w: 112, h: 112 },
             btn_reset_selected: { w: 112, h: 112 },
-            cross:              { w: 256, h: 256 },
-            clock:              { w: 256, h: 128 },
+            cross:              { w: 448, h: 448 },
+            clock:              { w: 512, h: 256 },
             plan:               { w: 448, h: 512 }
         };
 
@@ -395,9 +395,9 @@
                     // Plan-Feld mit 448 x 512 (innerhalb von 1792 x 1136 px)
                     { id: 'plan_1', type: 'plan',    x: 1296, y: 576, w: 448, h: 512 },
 
-                    // Uhrzeit & Sekundenkreuz
-                    { id: 'clock_1', type: 'clock',  x: 288,  y: 576, w: 256, h: 128 },
-                    { id: 'cross_1', type: 'cross',  x: 528,  y: 624, w: 256, h: 256 },
+                    // Uhrzeit (512 x 256) & Sekundenkreuz (448 x 448)
+                    { id: 'clock_1', type: 'clock',  x: 288,  y: 576, w: 512, h: 256 },
+                    { id: 'cross_1', type: 'cross',  x: 528,  y: 624, w: 448, h: 448 },
 
                     // 112x112 Steuer-Buttons (unverändert in der Größe)
                     { id: 'b_all',     type: 'btn_all',            x: 816,  y: 624, w: 112, h: 112 },
@@ -443,6 +443,11 @@
             }
             computeHorizontalBoardMetrics();
             state.widgets.forEach(w => {
+                const targetSize = WIDGET_SIZES[w.type];
+                if (targetSize && (w.type === 'cross' || w.type === 'clock')) {
+                    w.w = targetSize.w;
+                    w.h = targetSize.h;
+                }
                 w.x = Math.max(0, Math.min(activeBoardW - (w.w || 0), (w.x || 0) * xRatio));
                 if (isStopwatch(w.type) && !swRuntime[w.id]) {
                     swRuntime[w.id] = { running: false, startPerf: 0, elapsed: 0, lastLapTotal: 0 };
@@ -905,16 +910,16 @@
 
             if (w.type === 'clock') {
                 return `
-                    <div class="w-full h-full bg-slate-900 text-white flex flex-col items-center justify-center p-3">
-                        <span class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Uhrzeit</span>
-                        <span class="digital-clock font-mono-num text-4xl font-extrabold tracking-tight mt-0.5">00:00:00</span>
+                    <div class="w-full h-full bg-slate-900 text-white flex flex-col items-center justify-center p-5">
+                        <span class="text-sm uppercase tracking-widest text-slate-400 font-semibold">Uhrzeit</span>
+                        <span class="digital-clock font-mono-num text-6xl font-extrabold tracking-tight mt-1">00:00:00</span>
                     </div>
                 `;
             }
 
             if (w.type === 'cross') {
                 return `
-                    <div class="w-full h-full bg-white p-3.5 flex flex-col items-center justify-center">
+                    <div class="w-full h-full bg-white p-5 flex flex-col items-center justify-center">
                         <svg viewBox="0 0 120 120" class="w-full h-full">
                             <circle cx="60" cy="60" r="54" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
                             ${buildSecondTicksSVG(54, 8, 4)}
@@ -1308,6 +1313,7 @@
            INITIALISIERUNG
            ========================================================= */
         window.addEventListener('resize', fitBoardToViewport);
+        window.addEventListener('beforeunload', saveState);
         window.onload = function() {
             loadState();
             renderBoard();
