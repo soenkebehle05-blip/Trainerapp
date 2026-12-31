@@ -140,7 +140,7 @@
 
             <!-- Immer sichtbar: Einstellungen -->
             <button onclick="openSettingsModal()" class="h-11 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-semibold text-sm flex items-center gap-1.5 border border-slate-200 transition" title="Einstellungen">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                 <span class="hidden sm:inline">Einstellungen</span>
             </button>
 
@@ -164,61 +164,48 @@
     <section id="intervals-view" class="relative flex-1 overflow-hidden board-bg hidden">
         <div id="intervals-scale-wrap" class="w-full h-full flex flex-col lg:flex-row p-3 sm:p-4 gap-3 sm:gap-4 overflow-hidden">
             <!-- Linker Hauptbereich: Intervalle Timer -->
-            <div class="w-full lg:w-[54%] h-1/2 lg:h-full bg-white rounded-3xl shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] border border-slate-200 flex flex-col overflow-hidden shrink-0">
-                <!-- Konfigurations-Ansicht (wenn große Timer-Ansicht geschlossen ist) -->
-                <div id="iv-config-panel" class="w-full h-full flex flex-col overflow-hidden">
-                    <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
-                        <div class="font-extrabold text-lg text-slate-900">Intervalle Timer</div>
-                        <div class="flex items-center gap-2">
-                            <label class="text-xs font-bold text-slate-600">Wiederholungen:</label>
-                            <input id="iv-rounds-input" type="number" min="1" max="99" value="3" onchange="updateIntervalConfigFromInputs()" class="w-16 h-9 px-2 rounded-xl border border-slate-300 font-mono-num font-bold text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <button id="iv-btn-start" onclick="startExpandedIntervalTimer()" class="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">Start</button>
-                        </div>
-                    </div>
-
-                    <!-- Aufgaben & Pausen konfigurieren -->
-                    <div id="iv-tasks-list" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3"></div>
-
-                    <!-- Aufgabe hinzufügen & Speichern -->
-                    <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-                        <button onclick="addIntervalTask()" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs border border-slate-300 transition">
-                            + Aufgabe hinzufügen
-                        </button>
-                        <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
-                            <input id="iv-save-name" type="text" placeholder="Name zum Speichern..." class="h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold w-40 sm:w-48 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <button onclick="saveCurrentIntervalPreset()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shrink-0">
-                                Speichern
-                            </button>
-                        </div>
+            <div class="w-full lg:w-[58%] h-1/2 lg:h-full bg-white rounded-3xl shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] border border-slate-200 flex flex-col overflow-hidden shrink-0">
+                <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+                    <div class="font-extrabold text-lg text-slate-900">Intervalle Timer</div>
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold text-slate-600">Wiederholungen:</label>
+                        <input id="iv-rounds-input" type="number" min="1" max="99" value="3" onchange="updateIntervalConfigFromInputs()" class="w-16 h-9 px-2 rounded-xl border border-slate-300 font-mono-num font-bold text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                 </div>
 
-                <!-- Große Timer-Ansicht (füllt beim Starten den gesamten Intervalle-Bereich aus) -->
-                <div id="iv-big-timer-panel" class="hidden w-full h-full bg-slate-900 text-white flex-col justify-between p-6 relative">
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <div id="iv-phase-label" class="text-sm sm:text-base uppercase tracking-wider font-extrabold text-emerald-400 truncate">1. Aufgabe</div>
-                            <div id="iv-round-label" class="text-sm text-slate-300 font-semibold mt-1">Runde 1 / 3</div>
-                        </div>
-                        <button onclick="closeExpandedIntervalTimer()" class="w-11 h-11 rounded-2xl bg-slate-800 hover:bg-rose-600 text-white flex items-center justify-center transition shrink-0" title="Große Timer-Ansicht schließen">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                <!-- Live-Timer-Anzeige -->
+                <div id="iv-live-banner" class="px-5 py-3 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+                    <div class="min-w-0">
+                        <div id="iv-phase-label" class="text-xs uppercase tracking-wider font-bold text-emerald-400 truncate">Bereit – 1. Aufgabe</div>
+                        <div id="iv-round-label" class="text-xs text-slate-300 font-semibold mt-0.5">Runde 1 / 3</div>
+                    </div>
+                    <div id="iv-remaining-display" class="font-mono-num text-4xl sm:text-5xl font-extrabold tracking-tight leading-none">00:30</div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button id="iv-btn-start" onclick="toggleIntervalTimer()" class="h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">Start</button>
+                        <button onclick="resetIntervalTimer()" class="h-11 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition">Reset</button>
+                    </div>
+                </div>
+
+                <!-- Aufgaben & Pausen konfigurieren -->
+                <div id="iv-tasks-list" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3"></div>
+
+                <!-- Aufgabe hinzufügen & Speichern -->
+                <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <button onclick="addIntervalTask()" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs border border-slate-300 transition">
+                        + Aufgabe hinzufügen
+                    </button>
+                    <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+                        <input id="iv-save-name" type="text" placeholder="Name zum Speichern..." class="h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold w-40 sm:w-48 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="saveCurrentIntervalPreset()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shrink-0">
+                            Speichern
                         </button>
-                    </div>
-
-                    <div class="flex-1 flex flex-col items-center justify-center my-2">
-                        <div id="iv-remaining-display" class="font-mono-num text-7xl sm:text-8xl lg:text-9xl font-extrabold tracking-tight leading-none">00:30</div>
-                    </div>
-
-                    <div class="flex items-center justify-center gap-3">
-                        <button id="iv-big-pause-btn" onclick="toggleIntervalPauseResume()" class="h-12 px-6 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition">Pause</button>
-                        <button onclick="resetIntervalTimer(false)" class="h-12 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition">Reset</button>
                     </div>
                 </div>
             </div>
 
             <!-- Rechter Bereich: Raster mit Widgets -->
-            <div class="w-full lg:w-[46%] h-1/2 lg:h-full rounded-3xl border border-slate-200/80 relative overflow-auto custom-scroll">
-                <div id="iv-raster-board" class="relative min-w-[520px] min-h-[760px] w-full h-full"></div>
+            <div class="w-full lg:w-[42%] h-1/2 lg:h-full rounded-3xl border border-slate-200/80 relative overflow-hidden">
+                <div id="iv-raster-board" class="relative w-full h-full"></div>
             </div>
         </div>
     </section>
@@ -312,19 +299,19 @@
             <div class="p-5 overflow-y-auto custom-scroll grid grid-cols-2 gap-3">
                 <button onclick="addIvWidget('iv_cross')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-cyan-600 text-white flex items-center justify-center font-bold">✚</div>
-                    <div><div class="font-bold text-sm">Sekundenkreuz</div><div class="text-xs text-slate-500">448 × 448 px</div></div>
+                    <div><div class="font-bold text-sm">Sekundenkreuz</div><div class="text-xs text-slate-500">Raster-Feld</div></div>
                 </button>
                 <button onclick="addIvWidget('iv_folder')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold">📁</div>
-                    <div><div class="font-bold text-sm">Ordner</div><div class="text-xs text-slate-500">144 × 144 px</div></div>
+                    <div><div class="font-bold text-sm">Ordner</div><div class="text-xs text-slate-500">Gespeicherte Intervalle</div></div>
                 </button>
                 <button onclick="addIvWidget('iv_recent')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">🕘</div>
-                    <div><div class="font-bold text-sm">Zuletzt verwendet</div><div class="text-xs text-slate-500">288 × 240 px</div></div>
+                    <div><div class="font-bold text-sm">Zuletzt verwendet</div><div class="text-xs text-slate-500">Zuletzt genutzte Timer</div></div>
                 </button>
                 <button onclick="addIvWidget('iv_volume')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center font-bold">🔊</div>
-                    <div><div class="font-bold text-sm">Lautstärkeregler</div><div class="text-xs text-slate-500">288 × 96 px (flach)</div></div>
+                    <div><div class="font-bold text-sm">Lautstärkeregler</div><div class="text-xs text-slate-500">Signal-Lautstärke</div></div>
                 </button>
             </div>
         </div>
@@ -439,7 +426,7 @@
         let activeBoardW = REF_BOARD_W;
         let xRatio = 1;
         let hasInitializedLayout = false;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v11';
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v10';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -458,10 +445,10 @@
         };
 
         const IV_WIDGET_SIZES = {
-            iv_cross:  { w: 448, h: 448 },
+            iv_cross:  { w: 336, h: 336 },
             iv_folder: { w: 144, h: 144 },
-            iv_recent: { w: 288, h: 240 },
-            iv_volume: { w: 288, h: 96 }
+            iv_recent: { w: 288, h: 288 },
+            iv_volume: { w: 144, h: 288 }
         };
 
         let state = {
@@ -477,8 +464,8 @@
             intervalConfig: {
                 rounds: 3,
                 tasks: [
-                    { id: 'task_1', name: '1. Aufgabe', restName: 'Pause', workSec: 30, restSec: 15 },
-                    { id: 'task_2', name: '2. Aufgabe', restName: 'Pause', workSec: 30, restSec: 15 }
+                    { id: 'task_1', name: '1. Aufgabe', workSec: 30, restSec: 15 },
+                    { id: 'task_2', name: '2. Aufgabe', workSec: 30, restSec: 15 }
                 ]
             },
             savedIntervals: [],
@@ -653,18 +640,18 @@
                 intervalConfig: {
                     rounds: 3,
                     tasks: [
-                        { id: 'task_1', name: '1. Aufgabe', restName: 'Pause', workSec: 30, restSec: 15 },
-                        { id: 'task_2', name: '2. Aufgabe', restName: 'Pause', workSec: 30, restSec: 15 }
+                        { id: 'task_1', name: '1. Aufgabe', workSec: 30, restSec: 15 },
+                        { id: 'task_2', name: '2. Aufgabe', workSec: 30, restSec: 15 }
                     ]
                 },
                 savedIntervals: [],
                 recentIntervalIds: [],
                 signalVolume: 0.8,
                 intervalWidgets: [
-                    { id: 'ivw_recent', type: 'iv_recent', x: 24,  y: 24,  w: 288, h: 240 },
-                    { id: 'ivw_vol',    type: 'iv_volume', x: 24,  y: 288, w: 288, h: 96 },
-                    { id: 'ivw_cross',  type: 'iv_cross',  x: 336, y: 24,  w: 448, h: 448 },
-                    { id: 'ivw_folder', type: 'iv_folder', x: 24,  y: 408, w: 144, h: 144 }
+                    { id: 'ivw_recent', type: 'iv_recent', x: 24,  y: 24,  w: 288, h: 288 },
+                    { id: 'ivw_vol',    type: 'iv_volume', x: 336, y: 24,  w: 144, h: 288 },
+                    { id: 'ivw_cross',  type: 'iv_cross',  x: 144, y: 336, w: 336, h: 336 },
+                    { id: 'ivw_folder', type: 'iv_folder', x: 336, y: 696, w: 144, h: 144 }
                 ]
             };
         }
@@ -838,7 +825,6 @@
            ========================================================= */
         let ivTimer = {
             running: false,
-            expanded: false,
             round: 1,
             taskIndex: 0,
             phase: 'work', // 'work' | 'rest'
@@ -853,69 +839,12 @@
             (cfg.tasks || []).forEach((t, idx) => {
                 const work = Math.max(1, parseInt(t.workSec, 10) || 10);
                 const rest = Math.max(0, parseInt(t.restSec, 10) || 0);
-                const taskName = t.name || `${idx + 1}. Aufgabe`;
-                const restName = t.restName || 'Pause';
-                phases.push({ taskIndex: idx, taskName, restName, phase: 'work', sec: work });
+                phases.push({ taskIndex: idx, taskName: t.name || `${idx + 1}. Aufgabe`, phase: 'work', sec: work });
                 if (rest > 0) {
-                    phases.push({ taskIndex: idx, taskName, restName, phase: 'rest', sec: rest });
+                    phases.push({ taskIndex: idx, taskName: t.name || `${idx + 1}. Aufgabe`, phase: 'rest', sec: rest });
                 }
             });
             return phases;
-        }
-
-        function setExpandedTimerView(showBig) {
-            ivTimer.expanded = showBig;
-            const cfgPanel = document.getElementById('iv-config-panel');
-            const bigPanel = document.getElementById('iv-big-timer-panel');
-            if (!cfgPanel || !bigPanel) return;
-            if (showBig) {
-                cfgPanel.classList.add('hidden');
-                bigPanel.classList.remove('hidden');
-                bigPanel.classList.add('flex');
-            } else {
-                bigPanel.classList.add('hidden');
-                bigPanel.classList.remove('flex');
-                cfgPanel.classList.remove('hidden');
-            }
-            updateIntervalTimerDisplay();
-        }
-
-        function startExpandedIntervalTimer() {
-            if (isEditing) return;
-            const phases = buildIntervalPhases();
-            if (phases.length === 0) return;
-            if (ivTimer.finished) {
-                resetIntervalTimer(true);
-            }
-            setExpandedTimerView(true);
-            ivTimer.running = true;
-            ivTimer.lastTickPerf = performance.now();
-            playBeep(760, 0.14);
-            updateIntervalTimerDisplay();
-        }
-
-        function toggleIntervalPauseResume() {
-            if (isEditing) return;
-            const phases = buildIntervalPhases();
-            if (phases.length === 0) return;
-            if (ivTimer.finished) {
-                resetIntervalTimer(true);
-                ivTimer.running = true;
-                ivTimer.lastTickPerf = performance.now();
-                playBeep(760, 0.14);
-            } else if (ivTimer.running) {
-                ivTimer.running = false;
-            } else {
-                ivTimer.running = true;
-                ivTimer.lastTickPerf = performance.now();
-                playBeep(760, 0.14);
-            }
-            updateIntervalTimerDisplay();
-        }
-
-        function closeExpandedIntervalTimer() {
-            ivTimer.running = false;
-            setExpandedTimerView(false);
         }
 
         function resetIntervalTimer(silent = false) {
@@ -933,6 +862,24 @@
             }
             updateIntervalTimerDisplay();
             if (!silent) showToast('Intervall-Timer zurückgesetzt');
+        }
+
+        function toggleIntervalTimer() {
+            if (isEditing) return;
+            const phases = buildIntervalPhases();
+            if (phases.length === 0) return;
+
+            if (ivTimer.finished) {
+                resetIntervalTimer(true);
+            }
+            if (ivTimer.running) {
+                ivTimer.running = false;
+            } else {
+                ivTimer.running = true;
+                ivTimer.lastTickPerf = performance.now();
+                playBeep(760, 0.14);
+            }
+            updateIntervalTimerDisplay();
         }
 
         function stepIntervalTimer(nowPerf) {
@@ -984,35 +931,34 @@
             const phaseEl = document.getElementById('iv-phase-label');
             const roundEl = document.getElementById('iv-round-label');
             const dispEl = document.getElementById('iv-remaining-display');
-            const pauseBtn = document.getElementById('iv-big-pause-btn');
-            if (!phaseEl || !roundEl || !dispEl || !pauseBtn) return;
+            const startBtn = document.getElementById('iv-btn-start');
+            if (!phaseEl || !roundEl || !dispEl || !startBtn) return;
 
             const totalRounds = Math.max(1, parseInt(state.intervalConfig.rounds, 10) || 1);
             const tasks = state.intervalConfig.tasks || [];
-            const currentTask = tasks[ivTimer.taskIndex] || tasks[0] || { name: '1. Aufgabe', restName: 'Pause' };
+            const currentTask = tasks[ivTimer.taskIndex] || tasks[0] || { name: '1. Aufgabe' };
             const taskTitle = currentTask.name || `${ivTimer.taskIndex + 1}. Aufgabe`;
-            const restTitle = currentTask.restName || 'Pause';
 
             if (ivTimer.finished) {
                 phaseEl.textContent = 'Fertig!';
-                phaseEl.className = 'text-sm sm:text-base uppercase tracking-wider font-extrabold text-amber-400 truncate';
+                phaseEl.className = 'text-xs uppercase tracking-wider font-bold text-amber-400 truncate';
             } else if (ivTimer.phase === 'rest') {
-                phaseEl.textContent = `${restTitle} (${taskTitle})`;
-                phaseEl.className = 'text-sm sm:text-base uppercase tracking-wider font-extrabold text-sky-400 truncate';
+                phaseEl.textContent = `Pause (${taskTitle})`;
+                phaseEl.className = 'text-xs uppercase tracking-wider font-bold text-sky-400 truncate';
             } else {
                 phaseEl.textContent = taskTitle;
-                phaseEl.className = 'text-sm sm:text-base uppercase tracking-wider font-extrabold text-emerald-400 truncate';
+                phaseEl.className = 'text-xs uppercase tracking-wider font-bold text-emerald-400 truncate';
             }
 
             roundEl.textContent = `Runde ${ivTimer.round} / ${totalRounds}`;
             dispEl.textContent = formatSecondsMMSS(ivTimer.remainingSec);
 
             if (ivTimer.running) {
-                pauseBtn.className = 'h-12 px-6 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition';
-                pauseBtn.textContent = 'Pause';
+                startBtn.className = 'h-11 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition';
+                startBtn.textContent = 'Pause';
             } else {
-                pauseBtn.className = 'h-12 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition';
-                pauseBtn.textContent = 'Weiter';
+                startBtn.className = 'h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition';
+                startBtn.textContent = 'Start';
             }
         }
 
@@ -1029,20 +975,18 @@
             container.innerHTML = tasks.map((t, idx) => `
                 <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col gap-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <input type="text" value="${t.name || (idx + 1) + '. Aufgabe'}" onchange="updateTaskField(${idx}, 'name', this.value)" placeholder="Aufgabenname..." class="font-bold text-sm text-slate-900 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 flex-1 min-w-0">
+                        <input type="text" value="${t.name || (idx + 1) + '. Aufgabe'}" onchange="updateTaskField(${idx}, 'name', this.value)" class="font-bold text-sm text-slate-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200 flex-1 min-w-0">
                         ${tasks.length > 1 ? `<button onclick="removeIntervalTask(${idx})" class="h-8 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200">Entfernen</button>` : ''}
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
-                            <input type="text" value="${t.name || (idx + 1) + '. Aufgabe'}" onchange="updateTaskField(${idx}, 'name', this.value)" placeholder="Aufgabe benennen..." class="min-w-0 flex-1 bg-transparent font-bold text-slate-800 focus:outline-none">
-                            <input type="number" min="1" max="3600" value="${t.workSec}" onchange="updateTaskField(${idx}, 'workSec', this.value)" class="w-16 h-8 px-2 rounded-lg border border-slate-300 font-mono-num text-right font-bold shrink-0">
-                            <span class="text-slate-400 shrink-0">s</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
-                            <input type="text" value="${t.restName || 'Pause'}" onchange="updateTaskField(${idx}, 'restName', this.value)" placeholder="Pause benennen..." class="min-w-0 flex-1 bg-transparent font-bold text-slate-800 focus:outline-none">
-                            <input type="number" min="0" max="3600" value="${t.restSec}" onchange="updateTaskField(${idx}, 'restSec', this.value)" class="w-16 h-8 px-2 rounded-lg border border-slate-300 font-mono-num text-right font-bold shrink-0">
-                            <span class="text-slate-400 shrink-0">s</span>
-                        </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
+                            <span>Aufgabe (Sek.)</span>
+                            <input type="number" min="1" max="3600" value="${t.workSec}" onchange="updateTaskField(${idx}, 'workSec', this.value)" class="w-16 h-8 px-2 rounded-lg border border-slate-300 font-mono-num text-right font-bold">
+                        </label>
+                        <label class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
+                            <span>Pause (Sek.)</span>
+                            <input type="number" min="0" max="3600" value="${t.restSec}" onchange="updateTaskField(${idx}, 'restSec', this.value)" class="w-16 h-8 px-2 rounded-lg border border-slate-300 font-mono-num text-right font-bold">
+                        </label>
                     </div>
                 </div>
             `).join('');
@@ -1064,8 +1008,6 @@
             if (!t) return;
             if (field === 'name') {
                 t.name = val.trim() || `${idx + 1}. Aufgabe`;
-            } else if (field === 'restName') {
-                t.restName = val.trim() || 'Pause';
             } else if (field === 'workSec') {
                 t.workSec = Math.max(1, Math.min(3600, parseInt(val, 10) || 10));
             } else if (field === 'restSec') {
@@ -1083,7 +1025,6 @@
             state.intervalConfig.tasks.push({
                 id: 'task_' + Date.now() + '_' + nextNum,
                 name: `${nextNum}. Aufgabe`,
-                restName: 'Pause',
                 workSec: 30,
                 restSec: 15
             });
@@ -1133,7 +1074,6 @@
                 tasks: (found.tasks || []).map((t, i) => ({
                     id: t.id || `task_${i + 1}`,
                     name: t.name || `${i + 1}. Aufgabe`,
-                    restName: t.restName || 'Pause',
                     workSec: Math.max(1, parseInt(t.workSec, 10) || 10),
                     restSec: Math.max(0, parseInt(t.restSec, 10) || 0)
                 }))
@@ -1199,19 +1139,14 @@
             board.innerHTML = '';
 
             (state.intervalWidgets || []).forEach(w => {
-                const defaultSize = IV_WIDGET_SIZES[w.type] || { w: w.w || 144, h: w.h || 144 };
-                if (w.type === 'iv_cross' || w.type === 'iv_volume') {
-                    w.w = defaultSize.w;
-                    w.h = defaultSize.h;
-                }
                 const el = document.createElement('div');
                 el.id = 'iv-widget-' + w.id;
                 el.dataset.id = w.id;
                 el.className = 'iv-widget-card rounded-3xl bg-white shadow-[0_6px_20px_-6px_rgba(15,23,42,0.12)] flex flex-col overflow-visible';
                 el.style.left = (w.x || 0) + 'px';
                 el.style.top = (w.y || 0) + 'px';
-                el.style.width = (w.w || defaultSize.w) + 'px';
-                el.style.height = (w.h || defaultSize.h) + 'px';
+                el.style.width = (w.w || 144) + 'px';
+                el.style.height = (w.h || 144) + 'px';
 
                 const delBtn = document.createElement('button');
                 delBtn.className = 'delete-badge absolute -top-3 -left-3 w-8 h-8 rounded-full bg-rose-600 hover:bg-rose-700 text-white shadow-lg items-center justify-center z-30 border-2 border-white active:scale-90 transition';
@@ -1237,7 +1172,7 @@
         function buildIvWidgetHTML(w) {
             if (w.type === 'iv_cross') {
                 return `
-                    <div class="w-full h-full bg-white p-5 flex flex-col items-center justify-center">
+                    <div class="w-full h-full bg-white p-4 flex flex-col items-center justify-center">
                         <svg viewBox="0 0 120 120" class="w-full h-full">
                             <circle cx="60" cy="60" r="54" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
                             ${buildSecondTicksSVG(54, 8, 4)}
@@ -1298,10 +1233,10 @@
             if (w.type === 'iv_volume') {
                 const pct = Math.round((state.signalVolume ?? 0.8) * 100);
                 return `
-                    <div class="w-full h-full bg-white px-4 py-2 flex items-center justify-between gap-3">
-                        <div class="text-xs font-extrabold text-slate-800 shrink-0">Lautstärke</div>
-                        <input type="range" min="0" max="1" step="0.05" value="${state.signalVolume ?? 0.8}" oninput="setSignalVolume(this.value)" class="iv-vol-slider flex-1 min-w-0 accent-slate-900 cursor-pointer">
-                        <div class="iv-vol-label font-mono-num text-xs font-extrabold text-slate-700 w-10 text-right shrink-0">${pct}%</div>
+                    <div class="w-full h-full bg-white p-3 flex flex-col items-center justify-between gap-2">
+                        <div class="text-[11px] font-extrabold text-slate-800 text-center leading-tight">Lautstärke-<br>regler</div>
+                        <input type="range" min="0" max="1" step="0.05" value="${state.signalVolume ?? 0.8}" oninput="setSignalVolume(this.value)" class="iv-vol-slider w-28 accent-slate-900 cursor-pointer">
+                        <div class="iv-vol-label font-mono-num text-xs font-extrabold text-slate-700">${pct}%</div>
                     </div>
                 `;
             }
@@ -1372,8 +1307,8 @@
         function onIvDrag(e) {
             if (!ivDragData) return;
             const board = document.getElementById('iv-raster-board');
-            const maxX = Math.max(0, (board ? board.scrollWidth : 780) - (ivDragData.w.w || 144));
-            const maxY = Math.max(0, (board ? board.scrollHeight : 900) - (ivDragData.w.h || 144));
+            const maxX = Math.max(0, (board ? board.clientWidth : 600) - (ivDragData.w.w || 144));
+            const maxY = Math.max(0, (board ? board.clientHeight : 800) - (ivDragData.w.h || 144));
             const nx = Math.min(maxX, Math.max(0, ivDragData.origX + (e.clientX - ivDragData.startX)));
             const ny = Math.min(maxY, Math.max(0, ivDragData.origY + (e.clientY - ivDragData.startY)));
             ivDragData.el.style.left = nx + 'px';
@@ -1392,8 +1327,8 @@
             el.removeEventListener('pointercancel', endIvDrag);
 
             const board = document.getElementById('iv-raster-board');
-            const maxX = Math.max(0, (board ? board.scrollWidth : 780) - (w.w || 144));
-            const maxY = Math.max(0, (board ? board.scrollHeight : 900) - (w.h || 144));
+            const maxX = Math.max(0, (board ? board.clientWidth : 600) - (w.w || 144));
+            const maxY = Math.max(0, (board ? board.clientHeight : 800) - (w.h || 144));
             const snappedX = Math.round((ivDragData.origX + (e.clientX - ivDragData.startX)) / GRID) * GRID;
             const snappedY = Math.round((ivDragData.origY + (e.clientY - ivDragData.startY)) / GRID) * GRID;
             w.x = Math.min(maxX, Math.max(0, snappedX));
