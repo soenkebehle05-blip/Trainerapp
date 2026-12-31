@@ -171,13 +171,13 @@
                         <div class="flex flex-col items-start gap-2 min-w-0">
                             <div class="font-extrabold text-lg sm:text-xl text-slate-900 leading-tight">Intervall-Timer</div>
                             <div id="iv-round-label" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 font-mono-num text-xs font-bold">Runde 1 / 3</div>
-                            <!-- Fortschrittsuhr links oben unter der Runde -->
+                            <!-- Fortschrittsuhr links oben unter der Runde (für aktuellen Abschnitt / Satz) -->
                             <div class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 flex flex-col items-center">
                                 <svg viewBox="0 0 120 120" class="w-full h-full">
                                     <circle cx="60" cy="60" r="44" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-                                    <!-- Hintergrund-Keil (vor dem Zeiger / verbleibend) -->
+                                    <!-- Hintergrund-Keil (vor dem Zeiger / verbleibend im aktuellen Abschnitt) -->
                                     <circle cx="60" cy="60" r="36" fill="none" stroke="#e2e8f0" stroke-width="10"/>
-                                    <!-- Gefärbter Fortschritts-Keil (hinter dem Zeiger / bereits geschafft) -->
+                                    <!-- Gefärbter Fortschritts-Keil (hinter dem Zeiger / bereits geschafft im aktuellen Abschnitt) -->
                                     <path id="iv-progress-arc" d="M 60 24 A 36 36 0 0 1 60 24" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round"/>
                                     <!-- Beschriftungen: oben 100 %, rechts 25 %, unten 50 %, links 75 % -->
                                     <text x="60" y="11" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">100 %</text>
@@ -221,11 +221,17 @@
 
                 <!-- Hinzufügen-/Bearbeiten-Fenster links (klappt beim Klick auf den kleinen Button auf und zu) -->
                 <div id="iv-builder-panel" class="hidden w-full h-full flex-col overflow-hidden">
-                    <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+                    <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
                         <div class="font-extrabold text-base sm:text-lg text-slate-900">Intervall-Timer erstellen &amp; bearbeiten</div>
-                        <div class="flex items-center gap-2">
-                            <label class="text-xs font-bold text-slate-600">Runden:</label>
-                            <input id="iv-rounds-input" type="number" min="1" max="99" value="3" onchange="updateIntervalConfigFromInputs()" class="w-16 h-9 px-2 rounded-xl border border-slate-300 font-mono-num font-bold text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <div class="flex items-center gap-3">
+                            <div class="flex items-center gap-1.5">
+                                <label class="text-xs font-bold text-slate-600">Vorlauf (Sek.):</label>
+                                <input id="iv-leadin-input" type="number" min="0" max="60" value="0" onchange="updateIntervalConfigFromInputs()" class="w-16 h-9 px-2 rounded-xl border border-slate-300 font-mono-num font-bold text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <label class="text-xs font-bold text-slate-600">Runden:</label>
+                                <input id="iv-rounds-input" type="number" min="1" max="99" value="3" onchange="updateIntervalConfigFromInputs()" class="w-16 h-9 px-2 rounded-xl border border-slate-300 font-mono-num font-bold text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
                             <button onclick="toggleIntervalBuilder(false)" class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">Schließen</button>
                         </div>
                     </div>
@@ -481,7 +487,7 @@
         let activeBoardW = REF_BOARD_W;
         let xRatio = 1;
         let hasInitializedLayout = false;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v12';
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v13';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -499,7 +505,6 @@
             metronome:          { w: 336, h: 112 }
         };
 
-        // Neu/Edit, Vorspulen und Zurückspringen sind 112x112 (kleiner als der 144x144 Ordner)
         const IV_WIDGET_SIZES = {
             iv_builder_toggle: { w: 112, h: 112 },
             iv_next:           { w: 112, h: 112 },
@@ -523,6 +528,7 @@
             activeIntervalName: 'Kein Intervall geladen',
             intervalConfig: {
                 rounds: 3,
+                leadInSec: 0,
                 tasks: [
                     { id: 'task_1', name: '1. Aufgabe', restLabel: 'Pause', workSec: 0, restSec: 0 }
                 ]
@@ -684,6 +690,7 @@
                 activeIntervalName: 'Kein Intervall geladen',
                 intervalConfig: {
                     rounds: 3,
+                    leadInSec: 0,
                     tasks: [
                         { id: 'task_1', name: '1. Aufgabe', restLabel: 'Pause', workSec: 0, restSec: 0 }
                     ]
@@ -731,6 +738,9 @@
                     }
                     if (!state.intervalConfig || !Array.isArray(state.intervalConfig.tasks) || state.intervalConfig.tasks.length === 0) {
                         state.intervalConfig = getDefaultState().intervalConfig;
+                    }
+                    if (typeof state.intervalConfig.leadInSec !== 'number') {
+                        state.intervalConfig.leadInSec = Math.max(0, parseInt(state.intervalConfig.leadInSec, 10) || 0);
                     }
                     if (!Array.isArray(state.intervalWidgets) || state.intervalWidgets.length === 0) {
                         state.intervalWidgets = getDefaultState().intervalWidgets;
@@ -789,7 +799,7 @@
         /* =========================================================
            AUDIO & METRONOM
            ========================================================= */
-        function playBeep(freq = 880, duration = 0.18, volOverride = null) {
+        function playBeep(freq = 880, duration = 0.18, volOverride = null, gainMult = 0.35) {
             try {
                 const vol = Math.max(0, Math.min(1, volOverride !== null ? volOverride : (state.signalVolume ?? 0.8)));
                 if (vol <= 0.001) return;
@@ -799,13 +809,24 @@
                 const gain = audioCtx.createGain();
                 osc.type = 'sine';
                 osc.frequency.value = freq;
-                gain.gain.setValueAtTime(0.35 * vol, audioCtx.currentTime);
+                const peakGain = Math.min(0.95, gainMult * vol);
+                gain.gain.setValueAtTime(peakGain, audioCtx.currentTime);
                 gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
                 osc.start();
                 osc.stop(audioCtx.currentTime + duration);
             } catch (e) {}
+        }
+
+        // Drei kurze Töne (3, 2, 1) vor einem Start/Wechsel
+        function playCountdownTickTone() {
+            playBeep(740, 0.11, null, 0.28);
+        }
+
+        // Etwas lauterer & kräftigerer Ton beim Start eines Abschnitts
+        function playSectionStartTone(isWork = true) {
+            playBeep(isWork ? 1040 : 660, 0.26, null, 0.85);
         }
 
         function setSignalVolume(val) {
@@ -878,15 +899,19 @@
         }
 
         /* =========================================================
-           INTERVALL-TIMER LOGIK, VOR-/ZURÜCKSPRINGEN & PROZENT-UHR
+           INTERVALL-TIMER LOGIK, VORLAUFZEIT, TÖNE & PROZENT-UHR
            ========================================================= */
         let ivTimer = {
             running: false,
+            inLeadIn: false,
+            leadInTotalSec: 0,
             round: 1,
             taskIndex: 0,
             phase: 'work', // 'work' | 'rest'
+            sectionTotalSec: 0,
             remainingSec: 0,
             lastTickPerf: 0,
+            lastBeepedWholeSec: null,
             finished: false
         };
 
@@ -965,18 +990,22 @@
             const targetIdx = curIdx + delta;
 
             if (targetIdx < 0) {
+                ivTimer.inLeadIn = false;
                 ivTimer.round = steps[0].round;
                 ivTimer.taskIndex = steps[0].taskIndex;
                 ivTimer.phase = steps[0].phase;
+                ivTimer.sectionTotalSec = steps[0].sec;
                 ivTimer.remainingSec = steps[0].sec;
                 ivTimer.finished = false;
                 ivTimer.lastTickPerf = performance.now();
+                ivTimer.lastBeepedWholeSec = null;
                 updateIntervalTimerDisplay();
                 showToast('Bereits am Anfang');
                 return;
             }
 
             if (targetIdx >= steps.length) {
+                ivTimer.inLeadIn = false;
                 ivTimer.remainingSec = 0;
                 ivTimer.running = false;
                 ivTimer.finished = true;
@@ -986,29 +1015,37 @@
             }
 
             const nextStep = steps[targetIdx];
+            ivTimer.inLeadIn = false;
             ivTimer.round = nextStep.round;
             ivTimer.taskIndex = nextStep.taskIndex;
             ivTimer.phase = nextStep.phase;
+            ivTimer.sectionTotalSec = nextStep.sec;
             ivTimer.remainingSec = nextStep.sec;
             ivTimer.finished = false;
             ivTimer.lastTickPerf = performance.now();
-            playBeep(nextStep.phase === 'work' ? 880 : 560, 0.14);
+            ivTimer.lastBeepedWholeSec = null;
+            playSectionStartTone(nextStep.phase === 'work');
             updateIntervalTimerDisplay();
             showToast(delta > 0 ? 'Vorgespult' : 'Zurückgesprungen');
         }
 
         function resetIntervalTimer(silent = false) {
             ivTimer.running = false;
+            ivTimer.inLeadIn = false;
+            ivTimer.leadInTotalSec = Math.max(0, parseInt(state.intervalConfig?.leadInSec, 10) || 0);
             ivTimer.finished = false;
             ivTimer.round = 1;
             ivTimer.taskIndex = 0;
+            ivTimer.lastBeepedWholeSec = null;
             const phases = buildIntervalPhases();
             if (phases.length > 0) {
                 ivTimer.taskIndex = phases[0].taskIndex;
                 ivTimer.phase = phases[0].phase;
+                ivTimer.sectionTotalSec = phases[0].sec;
                 ivTimer.remainingSec = phases[0].sec;
             } else {
                 ivTimer.phase = 'work';
+                ivTimer.sectionTotalSec = 0;
                 ivTimer.remainingSec = 0;
             }
             updateIntervalTimerDisplay();
@@ -1018,6 +1055,21 @@
         function stopAndResetIntervalTimer() {
             if (isEditing) return;
             resetIntervalTimer(false);
+        }
+
+        function isAtFreshStart() {
+            const phases = buildIntervalPhases();
+            if (phases.length === 0) return false;
+            const leadIn = Math.max(0, parseInt(state.intervalConfig?.leadInSec, 10) || 0);
+            return (
+                !ivTimer.inLeadIn &&
+                !ivTimer.finished &&
+                ivTimer.round === 1 &&
+                ivTimer.taskIndex === phases[0].taskIndex &&
+                ivTimer.phase === phases[0].phase &&
+                Math.abs(ivTimer.remainingSec - phases[0].sec) < 0.01 &&
+                leadIn > 0
+            );
         }
 
         function toggleIntervalTimer() {
@@ -1031,20 +1083,47 @@
             if (ivTimer.finished) {
                 resetIntervalTimer(true);
             }
+
             if (ivTimer.running) {
                 ivTimer.running = false;
             } else {
+                const leadIn = Math.max(0, parseInt(state.intervalConfig?.leadInSec, 10) || 0);
+                if (isAtFreshStart()) {
+                    ivTimer.inLeadIn = true;
+                    ivTimer.leadInTotalSec = leadIn;
+                    ivTimer.remainingSec = leadIn;
+                    ivTimer.lastBeepedWholeSec = null;
+                } else if (!ivTimer.inLeadIn && ivTimer.sectionTotalSec <= 0) {
+                    ivTimer.taskIndex = phases[0].taskIndex;
+                    ivTimer.phase = phases[0].phase;
+                    ivTimer.sectionTotalSec = phases[0].sec;
+                    ivTimer.remainingSec = phases[0].sec;
+                }
                 ivTimer.running = true;
                 ivTimer.lastTickPerf = performance.now();
-                playBeep(760, 0.14);
+                if (!ivTimer.inLeadIn) {
+                    playSectionStartTone(ivTimer.phase === 'work');
+                }
             }
             updateIntervalTimerDisplay();
+        }
+
+        function checkThreeSecondCountdownTones() {
+            if (!ivTimer.running || ivTimer.finished) return;
+            const wholeRem = Math.ceil(ivTimer.remainingSec);
+            if (wholeRem >= 1 && wholeRem <= 3 && wholeRem !== ivTimer.lastBeepedWholeSec) {
+                ivTimer.lastBeepedWholeSec = wholeRem;
+                playCountdownTickTone();
+            }
         }
 
         function stepIntervalTimer(nowPerf) {
             if (!ivTimer.running) return;
             const elapsedSec = Math.floor((nowPerf - ivTimer.lastTickPerf) / 1000);
-            if (elapsedSec <= 0) return;
+            if (elapsedSec <= 0) {
+                checkThreeSecondCountdownTones();
+                return;
+            }
             ivTimer.lastTickPerf += elapsedSec * 1000;
 
             let rem = ivTimer.remainingSec - elapsedSec;
@@ -1052,30 +1131,47 @@
             const totalRounds = Math.max(1, parseInt(state.intervalConfig.rounds, 10) || 1);
 
             while (rem <= 0 && ivTimer.running && phases.length > 0) {
+                if (ivTimer.inLeadIn) {
+                    ivTimer.inLeadIn = false;
+                    ivTimer.round = 1;
+                    ivTimer.taskIndex = phases[0].taskIndex;
+                    ivTimer.phase = phases[0].phase;
+                    ivTimer.sectionTotalSec = phases[0].sec;
+                    rem += phases[0].sec;
+                    ivTimer.lastBeepedWholeSec = null;
+                    playSectionStartTone(phases[0].phase === 'work');
+                    continue;
+                }
+
                 const currentIdx = phases.findIndex(p => p.taskIndex === ivTimer.taskIndex && p.phase === ivTimer.phase);
                 const nextIdx = currentIdx + 1;
                 if (nextIdx < phases.length) {
                     const nextP = phases[nextIdx];
                     ivTimer.taskIndex = nextP.taskIndex;
                     ivTimer.phase = nextP.phase;
+                    ivTimer.sectionTotalSec = nextP.sec;
                     rem += nextP.sec;
-                    playBeep(nextP.phase === 'work' ? 880 : 560, 0.2);
+                    ivTimer.lastBeepedWholeSec = null;
+                    playSectionStartTone(nextP.phase === 'work');
                 } else if (ivTimer.round < totalRounds) {
                     ivTimer.round++;
                     const firstP = phases[0];
                     ivTimer.taskIndex = firstP.taskIndex;
                     ivTimer.phase = firstP.phase;
+                    ivTimer.sectionTotalSec = firstP.sec;
                     rem += firstP.sec;
-                    playBeep(880, 0.2);
+                    ivTimer.lastBeepedWholeSec = null;
+                    playSectionStartTone(firstP.phase === 'work');
                 } else {
                     rem = 0;
                     ivTimer.running = false;
                     ivTimer.finished = true;
-                    playBeep(1040, 0.35);
+                    playSectionStartTone(true);
                     break;
                 }
             }
             ivTimer.remainingSec = rem;
+            checkThreeSecondCountdownTones();
             updateIntervalTimerDisplay();
         }
 
@@ -1086,24 +1182,15 @@
             return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
         }
 
-        function computeOverallProgressRatio() {
-            const steps = getAllRoundSteps();
-            if (steps.length === 0) return 0;
+        // Prozent-Fortschritt bezieht sich exakt auf den aktuellen Abschnitt (z. B. 30 Sek. Aufgabe oder Pause)
+        function computeCurrentSectionProgressRatio() {
             if (ivTimer.finished) return 1;
-
-            const totalSec = steps.reduce((acc, s) => acc + s.sec, 0);
-            if (totalSec <= 0) return 0;
-
-            const curIdx = getCurrentStepIndex(steps);
-            let completedSec = 0;
-            for (let i = 0; i < curIdx; i++) {
-                completedSec += steps[i].sec;
-            }
-            const curStep = steps[curIdx];
-            const remInCur = Math.max(0, Math.min(curStep.sec, ivTimer.remainingSec));
-            completedSec += (curStep.sec - remInCur);
-
-            return Math.max(0, Math.min(1, completedSec / totalSec));
+            const total = ivTimer.inLeadIn
+                ? Math.max(0, ivTimer.leadInTotalSec || 0)
+                : Math.max(0, ivTimer.sectionTotalSec || 0);
+            if (total <= 0) return 0;
+            const rem = Math.max(0, Math.min(total, ivTimer.remainingSec));
+            return Math.max(0, Math.min(1, (total - rem) / total));
         }
 
         function updateProgressClock(ratio) {
@@ -1114,7 +1201,7 @@
             const pct = Math.round(ratio * 100);
             if (pctTextEl) pctTextEl.textContent = `${pct} % geschafft`;
 
-            // Zeiger dreht im Uhrzeigersinn (0% = oben bei 0°, 25% = 90°, 50% = 180°, 75% = 270°, 100% = 360°)
+            // 0 % oben (0°), 25 % rechts (90°), 50 % unten (180°), 75 % links (270°), 100 % oben (360°)
             const deg = ratio * 360;
             if (handEl) {
                 handEl.setAttribute('transform', `rotate(${deg} 60 60)`);
@@ -1159,6 +1246,9 @@
             if (ivTimer.finished) {
                 phaseEl.textContent = 'Fertig!';
                 phaseEl.className = 'text-sm sm:text-base font-extrabold text-amber-600 truncate mt-0.5';
+            } else if (ivTimer.inLeadIn) {
+                phaseEl.textContent = 'Vorlaufzeit';
+                phaseEl.className = 'text-sm sm:text-base font-extrabold text-violet-600 truncate mt-0.5';
             } else if (ivTimer.phase === 'rest') {
                 phaseEl.textContent = `${restTitle} (${taskTitle})`;
                 phaseEl.className = 'text-sm sm:text-base font-extrabold text-sky-600 truncate mt-0.5';
@@ -1169,7 +1259,7 @@
 
             roundEl.textContent = `Runde ${ivTimer.round} / ${totalRounds}`;
             dispEl.textContent = formatSecondsMMSS(ivTimer.remainingSec);
-            updateProgressClock(computeOverallProgressRatio());
+            updateProgressClock(computeCurrentSectionProgressRatio());
 
             if (ivTimer.running) {
                 startBtn.className = 'h-16 px-7 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold flex items-center justify-center gap-2.5 shadow-sm transition';
@@ -1185,10 +1275,14 @@
         function renderIntervalTasksEditor() {
             const container = document.getElementById('iv-tasks-list');
             const roundsInput = document.getElementById('iv-rounds-input');
+            const leadInInput = document.getElementById('iv-leadin-input');
             if (!container) return;
 
             if (roundsInput && document.activeElement !== roundsInput) {
                 roundsInput.value = state.intervalConfig.rounds || 3;
+            }
+            if (leadInInput && document.activeElement !== leadInInput) {
+                leadInInput.value = state.intervalConfig.leadInSec || 0;
             }
 
             const tasks = state.intervalConfig.tasks || [];
@@ -1224,7 +1318,9 @@
 
         function updateIntervalConfigFromInputs() {
             const roundsInput = document.getElementById('iv-rounds-input');
+            const leadInInput = document.getElementById('iv-leadin-input');
             state.intervalConfig.rounds = Math.max(1, Math.min(99, parseInt(roundsInput?.value, 10) || 1));
+            state.intervalConfig.leadInSec = Math.max(0, Math.min(60, parseInt(leadInInput?.value, 10) || 0));
             saveState();
             if (!ivTimer.running) {
                 resetIntervalTimer(true);
@@ -1282,6 +1378,7 @@
                 id: 'preset_' + Date.now(),
                 name: presetName,
                 rounds: state.intervalConfig.rounds || 3,
+                leadInSec: state.intervalConfig.leadInSec || 0,
                 tasks: (state.intervalConfig.tasks || []).map(t => ({ ...t }))
             };
             state.savedIntervals.unshift(snapshot);
@@ -1307,6 +1404,7 @@
             state.activeIntervalName = found.name || 'Gespeicherter Timer';
             state.intervalConfig = {
                 rounds: found.rounds || 3,
+                leadInSec: found.leadInSec || 0,
                 tasks: (found.tasks || []).map((t, i) => ({
                     id: t.id || `task_${i + 1}`,
                     name: t.name || `${i + 1}. Aufgabe`,
@@ -1357,7 +1455,7 @@
                 <div onclick="loadIntervalPreset('${p.id}')" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex items-center justify-between gap-3 cursor-pointer transition">
                     <div class="min-w-0">
                         <div class="font-bold text-sm text-slate-900 truncate">${p.name}</div>
-                        <div class="text-xs text-slate-500">${p.rounds} Runden · ${(p.tasks || []).length} Aufgaben</div>
+                        <div class="text-xs text-slate-500">${p.rounds} Runden · ${(p.tasks || []).length} Aufgaben${p.leadInSec ? ` · ${p.leadInSec}s Vorlauf` : ''}</div>
                     </div>
                     <button onclick="deleteIntervalPreset('${p.id}', event)" class="h-9 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 shrink-0">Löschen</button>
                 </div>
