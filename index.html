@@ -163,20 +163,45 @@
     <!-- Hauptfläche 2: Intervall-Timer + Raster -->
     <section id="intervals-view" class="relative flex-1 overflow-hidden board-bg hidden">
         <div id="intervals-scale-wrap" class="w-full h-full flex flex-col lg:flex-row p-3 sm:p-4 gap-3 sm:gap-4 overflow-hidden">
-            <!-- Linker Hauptbereich: Kästchen mit Timer (00:00 + Start links / Stopp rechts) ODER Hinzufügen-/Bearbeiten-Fenster -->
+            <!-- Linker Hauptbereich: Kästchen mit Intervall-Timer (00:00 + Start links / Stopp rechts) ODER Hinzufügen-/Bearbeiten-Fenster -->
             <div class="w-full lg:w-[58%] h-1/2 lg:h-full bg-white rounded-3xl shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] border border-slate-200 flex flex-col overflow-hidden shrink-0">
-                <!-- Standard-Timer-Kästchen links (ohne Hinzufügen-Bereich) -->
+                <!-- Standard-Timer-Kästchen links -->
                 <div id="iv-player-panel" class="w-full h-full flex flex-col justify-between p-5 sm:p-7">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div id="iv-active-preset-name" class="text-xs font-extrabold uppercase tracking-wider text-slate-400 truncate">Aktueller Intervalltimer</div>
-                            <div id="iv-phase-label" class="text-sm sm:text-base font-extrabold text-emerald-600 truncate mt-0.5">Bereit</div>
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex flex-col items-start gap-2 min-w-0">
+                            <div class="font-extrabold text-lg sm:text-xl text-slate-900 leading-tight">Intervall-Timer</div>
+                            <div id="iv-round-label" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 font-mono-num text-xs font-bold">Runde 1 / 3</div>
+                            <!-- Fortschrittsuhr links oben unter der Runde -->
+                            <div class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 flex flex-col items-center">
+                                <svg viewBox="0 0 120 120" class="w-full h-full">
+                                    <circle cx="60" cy="60" r="44" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                                    <!-- Hintergrund-Keil (vor dem Zeiger / verbleibend) -->
+                                    <circle cx="60" cy="60" r="36" fill="none" stroke="#e2e8f0" stroke-width="10"/>
+                                    <!-- Gefärbter Fortschritts-Keil (hinter dem Zeiger / bereits geschafft) -->
+                                    <path id="iv-progress-arc" d="M 60 24 A 36 36 0 0 1 60 24" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round"/>
+                                    <!-- Beschriftungen: oben 100 %, rechts 25 %, unten 50 %, links 75 % -->
+                                    <text x="60" y="11" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">100 %</text>
+                                    <text x="107" y="63" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">25 %</text>
+                                    <text x="60" y="115" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">50 %</text>
+                                    <text x="13" y="63" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">75 %</text>
+                                    <!-- Zeiger -->
+                                    <g id="iv-progress-hand" transform="rotate(0 60 60)">
+                                        <line x1="60" y1="64" x2="60" y2="22" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                                        <circle cx="60" cy="60" r="4.5" fill="#0f172a"/>
+                                    </g>
+                                </svg>
+                            </div>
                         </div>
-                        <div id="iv-round-label" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 font-mono-num text-xs font-bold shrink-0">Runde 1 / 3</div>
+
+                        <div class="text-right min-w-0">
+                            <div id="iv-active-preset-name" class="text-xs font-extrabold uppercase tracking-wider text-slate-400 truncate">Aktueller Intervall-Timer</div>
+                            <div id="iv-phase-label" class="text-sm sm:text-base font-extrabold text-emerald-600 truncate mt-0.5">Bereit</div>
+                            <div id="iv-progress-pct-text" class="text-xs font-mono-num font-bold text-slate-500 mt-1">0 % geschafft</div>
+                        </div>
                     </div>
 
                     <!-- Große 00:00 Anzeige -->
-                    <div class="flex-1 flex flex-col items-center justify-center my-2">
+                    <div class="flex-1 flex flex-col items-center justify-center my-1">
                         <div id="iv-remaining-display" class="font-mono-num text-7xl sm:text-8xl lg:text-9xl font-extrabold tracking-tight text-slate-900 leading-none">00:00</div>
                     </div>
 
@@ -197,7 +222,7 @@
                 <!-- Hinzufügen-/Bearbeiten-Fenster links (klappt beim Klick auf den kleinen Button auf und zu) -->
                 <div id="iv-builder-panel" class="hidden w-full h-full flex-col overflow-hidden">
                     <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
-                        <div class="font-extrabold text-base sm:text-lg text-slate-900">Intervalltimer erstellen &amp; bearbeiten</div>
+                        <div class="font-extrabold text-base sm:text-lg text-slate-900">Intervall-Timer erstellen &amp; bearbeiten</div>
                         <div class="flex items-center gap-2">
                             <label class="text-xs font-bold text-slate-600">Runden:</label>
                             <input id="iv-rounds-input" type="number" min="1" max="99" value="3" onchange="updateIntervalConfigFromInputs()" class="w-16 h-9 px-2 rounded-xl border border-slate-300 font-mono-num font-bold text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -317,7 +342,15 @@
             <div class="p-5 overflow-y-auto custom-scroll grid grid-cols-2 gap-3">
                 <button onclick="addIvWidget('iv_builder_toggle')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">+⏱</div>
-                    <div><div class="font-bold text-sm">Timer-Fenster Button</div><div class="text-xs text-slate-500">112 × 112 px (kleiner als Ordner)</div></div>
+                    <div><div class="font-bold text-sm">Neu / Edit Button</div><div class="text-xs text-slate-500">112 × 112 px</div></div>
+                </button>
+                <button onclick="addIvWidget('iv_next')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold">⏭</div>
+                    <div><div class="font-bold text-sm">Vorspulen</div><div class="text-xs text-slate-500">112 × 112 px</div></div>
+                </button>
+                <button onclick="addIvWidget('iv_prev')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center font-bold">⏮</div>
+                    <div><div class="font-bold text-sm">Zurückspringen</div><div class="text-xs text-slate-500">112 × 112 px</div></div>
                 </button>
                 <button onclick="addIvWidget('iv_cross')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-cyan-600 text-white flex items-center justify-center font-bold">✚</div>
@@ -448,7 +481,7 @@
         let activeBoardW = REF_BOARD_W;
         let xRatio = 1;
         let hasInitializedLayout = false;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v11';
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v12';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -466,9 +499,11 @@
             metronome:          { w: 336, h: 112 }
         };
 
-        // Ordner ist 144x144, der neue Button ist bewusst etwas kleiner: 112x112
+        // Neu/Edit, Vorspulen und Zurückspringen sind 112x112 (kleiner als der 144x144 Ordner)
         const IV_WIDGET_SIZES = {
             iv_builder_toggle: { w: 112, h: 112 },
+            iv_next:           { w: 112, h: 112 },
+            iv_prev:           { w: 112, h: 112 },
             iv_cross:          { w: 336, h: 336 },
             iv_folder:         { w: 144, h: 144 },
             iv_recent:         { w: 288, h: 288 },
@@ -658,6 +693,8 @@
                 signalVolume: 0.8,
                 intervalWidgets: [
                     { id: 'ivw_toggle', type: 'iv_builder_toggle', x: 24,  y: 24,  w: 112, h: 112 },
+                    { id: 'ivw_prev',   type: 'iv_prev',           x: 24,  y: 156, w: 112, h: 112 },
+                    { id: 'ivw_next',   type: 'iv_next',           x: 156, y: 156, w: 112, h: 112 },
                     { id: 'ivw_folder', type: 'iv_folder',         x: 168, y: 24,  w: 144, h: 144 },
                     { id: 'ivw_vol',    type: 'iv_volume',         x: 336, y: 24,  w: 144, h: 288 },
                     { id: 'ivw_recent', type: 'iv_recent',         x: 24,  y: 336, w: 288, h: 288 },
@@ -697,8 +734,16 @@
                     }
                     if (!Array.isArray(state.intervalWidgets) || state.intervalWidgets.length === 0) {
                         state.intervalWidgets = getDefaultState().intervalWidgets;
-                    } else if (!state.intervalWidgets.some(w => w.type === 'iv_builder_toggle')) {
-                        state.intervalWidgets.unshift({ id: 'ivw_toggle', type: 'iv_builder_toggle', x: 24, y: 24, w: 112, h: 112 });
+                    } else {
+                        if (!state.intervalWidgets.some(w => w.type === 'iv_builder_toggle')) {
+                            state.intervalWidgets.unshift({ id: 'ivw_toggle', type: 'iv_builder_toggle', x: 24, y: 24, w: 112, h: 112 });
+                        }
+                        if (!state.intervalWidgets.some(w => w.type === 'iv_prev')) {
+                            state.intervalWidgets.push({ id: 'ivw_prev', type: 'iv_prev', x: 24, y: 156, w: 112, h: 112 });
+                        }
+                        if (!state.intervalWidgets.some(w => w.type === 'iv_next')) {
+                            state.intervalWidgets.push({ id: 'ivw_next', type: 'iv_next', x: 156, y: 156, w: 112, h: 112 });
+                        }
                     }
                     hadSavedState = true;
                 } else {
@@ -833,7 +878,7 @@
         }
 
         /* =========================================================
-           INTERVALL-TIMER LOGIK & TOGGLE-FENSTER
+           INTERVALL-TIMER LOGIK, VOR-/ZURÜCKSPRINGEN & PROZENT-UHR
            ========================================================= */
         let ivTimer = {
             running: false,
@@ -863,6 +908,7 @@
                 playerPanel.classList.remove('hidden');
                 updateIntervalTimerDisplay();
             }
+            renderIntervalRasterBoard();
         }
 
         function buildIntervalPhases() {
@@ -883,6 +929,74 @@
             return phases;
         }
 
+        function getAllRoundSteps() {
+            const phases = buildIntervalPhases();
+            const totalRounds = Math.max(1, parseInt(state.intervalConfig.rounds, 10) || 1);
+            const steps = [];
+            for (let r = 1; r <= totalRounds; r++) {
+                phases.forEach(p => {
+                    steps.push({
+                        round: r,
+                        taskIndex: p.taskIndex,
+                        taskName: p.taskName,
+                        restLabel: p.restLabel,
+                        phase: p.phase,
+                        sec: p.sec
+                    });
+                });
+            }
+            return steps;
+        }
+
+        function getCurrentStepIndex(steps) {
+            if (!steps || steps.length === 0) return -1;
+            const idx = steps.findIndex(s => s.round === ivTimer.round && s.taskIndex === ivTimer.taskIndex && s.phase === ivTimer.phase);
+            return idx >= 0 ? idx : 0;
+        }
+
+        function jumpIntervalStep(delta) {
+            if (isEditing) return;
+            const steps = getAllRoundSteps();
+            if (steps.length === 0) {
+                showToast('Kein Schritt mit Sekunden vorhanden.');
+                return;
+            }
+            const curIdx = getCurrentStepIndex(steps);
+            const targetIdx = curIdx + delta;
+
+            if (targetIdx < 0) {
+                ivTimer.round = steps[0].round;
+                ivTimer.taskIndex = steps[0].taskIndex;
+                ivTimer.phase = steps[0].phase;
+                ivTimer.remainingSec = steps[0].sec;
+                ivTimer.finished = false;
+                ivTimer.lastTickPerf = performance.now();
+                updateIntervalTimerDisplay();
+                showToast('Bereits am Anfang');
+                return;
+            }
+
+            if (targetIdx >= steps.length) {
+                ivTimer.remainingSec = 0;
+                ivTimer.running = false;
+                ivTimer.finished = true;
+                updateIntervalTimerDisplay();
+                showToast('Ende erreicht');
+                return;
+            }
+
+            const nextStep = steps[targetIdx];
+            ivTimer.round = nextStep.round;
+            ivTimer.taskIndex = nextStep.taskIndex;
+            ivTimer.phase = nextStep.phase;
+            ivTimer.remainingSec = nextStep.sec;
+            ivTimer.finished = false;
+            ivTimer.lastTickPerf = performance.now();
+            playBeep(nextStep.phase === 'work' ? 880 : 560, 0.14);
+            updateIntervalTimerDisplay();
+            showToast(delta > 0 ? 'Vorgespult' : 'Zurückgesprungen');
+        }
+
         function resetIntervalTimer(silent = false) {
             ivTimer.running = false;
             ivTimer.finished = false;
@@ -898,7 +1012,7 @@
                 ivTimer.remainingSec = 0;
             }
             updateIntervalTimerDisplay();
-            if (!silent) showToast('Intervalltimer gestoppt & zurückgesetzt');
+            if (!silent) showToast('Intervall-Timer gestoppt & zurückgesetzt');
         }
 
         function stopAndResetIntervalTimer() {
@@ -972,6 +1086,56 @@
             return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
         }
 
+        function computeOverallProgressRatio() {
+            const steps = getAllRoundSteps();
+            if (steps.length === 0) return 0;
+            if (ivTimer.finished) return 1;
+
+            const totalSec = steps.reduce((acc, s) => acc + s.sec, 0);
+            if (totalSec <= 0) return 0;
+
+            const curIdx = getCurrentStepIndex(steps);
+            let completedSec = 0;
+            for (let i = 0; i < curIdx; i++) {
+                completedSec += steps[i].sec;
+            }
+            const curStep = steps[curIdx];
+            const remInCur = Math.max(0, Math.min(curStep.sec, ivTimer.remainingSec));
+            completedSec += (curStep.sec - remInCur);
+
+            return Math.max(0, Math.min(1, completedSec / totalSec));
+        }
+
+        function updateProgressClock(ratio) {
+            const arcEl = document.getElementById('iv-progress-arc');
+            const handEl = document.getElementById('iv-progress-hand');
+            const pctTextEl = document.getElementById('iv-progress-pct-text');
+
+            const pct = Math.round(ratio * 100);
+            if (pctTextEl) pctTextEl.textContent = `${pct} % geschafft`;
+
+            // Zeiger dreht im Uhrzeigersinn (0% = oben bei 0°, 25% = 90°, 50% = 180°, 75% = 270°, 100% = 360°)
+            const deg = ratio * 360;
+            if (handEl) {
+                handEl.setAttribute('transform', `rotate(${deg} 60 60)`);
+            }
+
+            if (arcEl) {
+                const cx = 60, cy = 60, r = 36;
+                if (ratio <= 0.0001) {
+                    arcEl.setAttribute('d', `M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy - r}`);
+                } else if (ratio >= 0.9999) {
+                    arcEl.setAttribute('d', `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r}`);
+                } else {
+                    const rad = (deg * Math.PI) / 180;
+                    const x = cx + r * Math.sin(rad);
+                    const y = cy - r * Math.cos(rad);
+                    const largeArc = deg > 180 ? 1 : 0;
+                    arcEl.setAttribute('d', `M ${cx} ${cy - r} A ${r} ${r} 0 ${largeArc} 1 ${x.toFixed(2)} ${y.toFixed(2)}`);
+                }
+            }
+        }
+
         function updateIntervalTimerDisplay() {
             const presetEl = document.getElementById('iv-active-preset-name');
             const phaseEl = document.getElementById('iv-phase-label');
@@ -983,7 +1147,7 @@
             if (!phaseEl || !roundEl || !dispEl || !startBtn) return;
 
             if (presetEl) {
-                presetEl.textContent = state.activeIntervalName || 'Aktueller Intervalltimer';
+                presetEl.textContent = state.activeIntervalName || 'Aktueller Intervall-Timer';
             }
 
             const totalRounds = Math.max(1, parseInt(state.intervalConfig.rounds, 10) || 1);
@@ -1005,6 +1169,7 @@
 
             roundEl.textContent = `Runde ${ivTimer.round} / ${totalRounds}`;
             dispEl.textContent = formatSecondsMMSS(ivTimer.remainingSec);
+            updateProgressClock(computeOverallProgressRatio());
 
             if (ivTimer.running) {
                 startBtn.className = 'h-16 px-7 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold flex items-center justify-center gap-2.5 shadow-sm transition';
@@ -1247,7 +1412,6 @@
         }
 
         function buildIvWidgetHTML(w) {
-            // Kleiner Button (112x112, kleiner als Ordner 144x144) zum Öffnen/Schließen des Hinzufügen-Fensters links
             if (w.type === 'iv_builder_toggle') {
                 const activeCls = ivBuilderOpen
                     ? 'bg-blue-600 text-white hover:bg-blue-700'
@@ -1258,6 +1422,24 @@
                         <span class="text-xl font-extrabold leading-none">${ivBuilderOpen ? '✕' : '+'}</span>
                         <span class="text-[11px] font-extrabold leading-tight text-center">Neu / Edit</span>
                         <span class="text-[10px] font-semibold ${subCls}">${ivBuilderOpen ? 'Schließen' : 'Öffnen'}</span>
+                    </button>
+                `;
+            }
+
+            if (w.type === 'iv_next') {
+                return `
+                    <button onclick="if(!isEditing) jumpIntervalStep(1)" class="w-full h-full bg-white hover:bg-blue-50/60 text-slate-900 p-2 flex flex-col items-center justify-center gap-0.5 transition" title="Vorspulen (nächster Schritt / Pause)">
+                        <svg class="w-6 h-6 text-blue-600" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zm9-12v12h2V6h-2z"/></svg>
+                        <span class="text-[11px] font-extrabold leading-tight text-center">Vor</span>
+                    </button>
+                `;
+            }
+
+            if (w.type === 'iv_prev') {
+                return `
+                    <button onclick="if(!isEditing) jumpIntervalStep(-1)" class="w-full h-full bg-white hover:bg-amber-50/60 text-slate-900 p-2 flex flex-col items-center justify-center gap-0.5 transition" title="Zurückspringen (vorheriger Schritt / Pause)">
+                        <svg class="w-6 h-6 text-amber-600" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                        <span class="text-[11px] font-extrabold leading-tight text-center">Zurück</span>
                     </button>
                 `;
             }
