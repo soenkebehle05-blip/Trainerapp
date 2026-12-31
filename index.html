@@ -111,11 +111,10 @@
     <!-- Obere Toolbar -->
     <header class="h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-5 flex items-center justify-between z-40 shrink-0 shadow-sm">
         <div class="flex items-center gap-2 sm:gap-3">
-            <!-- Oberflächen-Umschalter (Vorbereitung für 1: Stoppuhr, 2: Intervalle, 3: Musik) -->
+            <!-- Oberflächen-Umschalter (1: Stoppuhr, 2: Intervalle) -->
             <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
                 <button class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm font-semibold shadow-sm" title="Oberfläche 1: Stoppuhr">1. Stoppuhr</button>
                 <button onclick="showToast('Oberfläche 2 (Intervall-Timer) bauen wir im nächsten Schritt dazu!')" class="px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 text-sm font-medium transition hidden sm:inline-flex">2. Intervalle</button>
-                <button onclick="showToast('Oberfläche 3 (Musik & Taktgeber) bauen wir danach dazu!')" class="px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 text-sm font-medium transition hidden sm:inline-flex">3. Musik</button>
             </div>
             <span id="edit-mode-hint" class="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
                 Bearbeitungsmodus aktiv – Ziehe Elemente auf dem Raster (1792 × 1136 px)
@@ -217,6 +216,10 @@
                     <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold">📋</div>
                     <div><div class="font-bold text-sm">Plan / Foto</div><div class="text-xs text-slate-500">448 × 512 px</div></div>
                 </button>
+                <button onclick="addWidget('metronome')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center font-bold">🎵</div>
+                    <div><div class="font-bold text-sm">Metronom</div><div class="text-xs text-slate-500">336 × 112 px</div></div>
+                </button>
             </div>
         </div>
     </div>
@@ -287,7 +290,8 @@
         const BASE_BOARD_H = 1136;
         let activeBoardW = REF_BOARD_W;
         let xRatio = 1;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v6';
+        let hasInitializedLayout = false;
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v7';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -301,7 +305,8 @@
             btn_reset_selected: { w: 112, h: 112 },
             cross:              { w: 448, h: 448 },
             clock:              { w: 512, h: 256 },
-            plan:               { w: 448, h: 512 }
+            plan:               { w: 448, h: 512 },
+            metronome:          { w: 336, h: 112 }
         };
 
         let state = {
@@ -310,16 +315,19 @@
             selectedSwIds: [], // Für "Beliebige starten / zurücksetzen"
             delaySeconds: 3,
             nextSwNumber: 1,
-            planImages: {}     // widgetId -> dataUrl
+            planImages: {},    // widgetId -> dataUrl
+            metronomeBpm: 120
         };
 
         const swRuntime = {};
         let currentScale = 1;
         let isEditing = false;
-        let rankingMode = 'sorted';
+        let rankingMode = 'normal';
         let renameTargetId = null;
         let uploadTargetId = null;
         let audioCtx = null;
+        let metronomeTimer = null;
+        let metronomeRunning = false;
 
         /* =========================================================
            ANSICHT OHNE SCROLLEN EINPASSEN (NUR LINKS/RECHTS OHNE RAND, HÖHE UNVERÄNDERT)
@@ -337,7 +345,7 @@
             xRatio = activeBoardW / REF_BOARD_W;
 
             const ratioDelta = xRatio / prevRatio;
-            if (Math.abs(ratioDelta - 1) > 0.0001 && state.widgets.length > 0) {
+            if (hasInitializedLayout && Math.abs(ratioDelta - 1) > 0.0001 && state.widgets.length > 0) {
                 state.widgets.forEach(w => {
                     w.x = Math.max(0, Math.min(activeBoardW - (w.w || 0), (w.x || 0) * ratioDelta));
                 });
@@ -351,7 +359,7 @@
 
             const prevW = activeBoardW;
             computeHorizontalBoardMetrics();
-            if (Math.abs(activeBoardW - prevW) > 0.5) {
+            if (hasInitializedLayout && Math.abs(activeBoardW - prevW) > 0.5) {
                 state.widgets.forEach(w => {
                     const el = document.getElementById('widget-' + w.id);
                     if (el) el.style.left = w.x + 'px';
@@ -405,13 +413,17 @@
                     { id: 'b_sig',     type: 'btn_signal',         x: 816,  y: 736, w: 112, h: 112 },
                     { id: 'b_del',     type: 'btn_delay',          x: 928,  y: 736, w: 112, h: 112 },
                     { id: 'b_rst_all', type: 'btn_reset_all',      x: 816,  y: 848, w: 112, h: 112 },
-                    { id: 'b_rst_sel', type: 'btn_reset_selected', x: 928,  y: 848, w: 112, h: 112 }
+                    { id: 'b_rst_sel', type: 'btn_reset_selected', x: 928,  y: 848, w: 112, h: 112 },
+
+                    // Metronom (3 x 112 = 336 px breit, 112 px hoch)
+                    { id: 'metro_1',   type: 'metronome',          x: 816,  y: 960, w: 336, h: 112 }
                 ],
                 laps: [],
                 selectedSwIds: ['sw_1', 'sw_3'],
                 delaySeconds: 3,
                 nextSwNumber: 7,
-                planImages: {}
+                planImages: {},
+                metronomeBpm: 120
             };
         }
 
@@ -429,11 +441,13 @@
         }
 
         function loadState() {
+            let hadSavedState = false;
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     state = Object.assign(getDefaultState(), parsed);
+                    hadSavedState = true;
                 } else {
                     state = getDefaultState();
                 }
@@ -444,15 +458,20 @@
             computeHorizontalBoardMetrics();
             state.widgets.forEach(w => {
                 const targetSize = WIDGET_SIZES[w.type];
-                if (targetSize && (w.type === 'cross' || w.type === 'clock')) {
+                if (targetSize && (w.type === 'cross' || w.type === 'clock' || w.type === 'metronome')) {
                     w.w = targetSize.w;
                     w.h = targetSize.h;
                 }
-                w.x = Math.max(0, Math.min(activeBoardW - (w.w || 0), (w.x || 0) * xRatio));
+                if (!hadSavedState) {
+                    w.x = Math.max(0, Math.min(activeBoardW - (w.w || 0), (w.x || 0) * xRatio));
+                } else {
+                    w.x = Math.max(0, Math.min(activeBoardW - (w.w || 0), w.x || 0));
+                }
                 if (isStopwatch(w.type) && !swRuntime[w.id]) {
                     swRuntime[w.id] = { running: false, startPerf: 0, elapsed: 0, lastLapTotal: 0 };
                 }
             });
+            hasInitializedLayout = true;
         }
 
         function saveState() {
@@ -468,7 +487,7 @@
         }
 
         /* =========================================================
-           AUDIO & SPRACHAUSGABE
+           AUDIO, METRONOM & SPRACHAUSGABE
            ========================================================= */
         function playBeep(freq = 880, duration = 0.18) {
             try {
@@ -485,6 +504,64 @@
                 osc.start();
                 osc.stop(audioCtx.currentTime + duration);
             } catch (e) {}
+        }
+
+        function pulseMetronomeVisual() {
+            document.querySelectorAll('.metro-pulse').forEach(el => {
+                el.classList.add('bg-amber-400', 'scale-125');
+                setTimeout(() => {
+                    el.classList.remove('bg-amber-400', 'scale-125');
+                }, 110);
+            });
+        }
+
+        function restartMetronomeInterval() {
+            if (metronomeTimer) {
+                clearInterval(metronomeTimer);
+                metronomeTimer = null;
+            }
+            if (!metronomeRunning) return;
+            const bpm = Math.max(30, Math.min(260, parseInt(state.metronomeBpm, 10) || 120));
+            const intervalMs = 60000 / bpm;
+            const tick = () => {
+                playBeep(980, 0.06);
+                pulseMetronomeVisual();
+            };
+            tick();
+            metronomeTimer = setInterval(tick, intervalMs);
+        }
+
+        function toggleMetronome() {
+            if (isEditing) return;
+            metronomeRunning = !metronomeRunning;
+            restartMetronomeInterval();
+            updateMetronomeUI();
+        }
+
+        function changeMetronomeBpm(delta) {
+            if (isEditing) return;
+            state.metronomeBpm = Math.max(30, Math.min(260, (parseInt(state.metronomeBpm, 10) || 120) + delta));
+            saveState();
+            if (metronomeRunning) {
+                restartMetronomeInterval();
+            }
+            updateMetronomeUI();
+        }
+
+        function updateMetronomeUI() {
+            const bpm = parseInt(state.metronomeBpm, 10) || 120;
+            document.querySelectorAll('.metro-bpm').forEach(el => {
+                el.textContent = `${bpm} BPM`;
+            });
+            document.querySelectorAll('.metro-toggle-btn').forEach(btn => {
+                if (metronomeRunning) {
+                    btn.className = 'metro-toggle-btn h-11 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition shrink-0';
+                    btn.textContent = 'Stopp';
+                } else {
+                    btn.className = 'metro-toggle-btn h-11 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shrink-0';
+                    btn.textContent = 'Start';
+                }
+            });
         }
 
         function speakText(text) {
@@ -620,7 +697,7 @@
             });
             saveState();
             renderAllRankings();
-            showToast(`Runde gespeichert: ${formatTime(lapTime)} (${w.label})`);
+            showToast(`Zeit erfasst: ${formatTime(total)} (${w.label})`);
         }
 
         function startStopAll(forceStart = false) {
@@ -782,6 +859,7 @@
 
             renderAllRankings();
             updateClockAndCross();
+            updateMetronomeUI();
             fitBoardToViewport();
         }
 
@@ -910,9 +988,9 @@
 
             if (w.type === 'clock') {
                 return `
-                    <div class="w-full h-full bg-slate-900 text-white flex flex-col items-center justify-center p-5">
+                    <div class="w-full h-full bg-slate-900 text-white flex flex-col items-center justify-center p-4">
                         <span class="text-sm uppercase tracking-widest text-slate-400 font-semibold">Uhrzeit</span>
-                        <span class="digital-clock font-mono-num text-6xl font-extrabold tracking-tight mt-1">00:00:00</span>
+                        <span class="digital-clock font-mono-num text-7xl sm:text-8xl font-extrabold tracking-tight mt-0.5 leading-none">00:00:00</span>
                     </div>
                 `;
             }
@@ -962,6 +1040,25 @@
                 `;
             }
 
+            if (w.type === 'metronome') {
+                return `
+                    <div class="w-full h-full bg-slate-900 text-white px-3.5 py-2 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="metro-pulse w-3.5 h-3.5 rounded-full bg-slate-500 transition-transform duration-100 shrink-0"></span>
+                            <div class="min-w-0">
+                                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-none">Metronom</div>
+                                <div class="metro-bpm font-mono-num text-lg font-extrabold leading-tight mt-0.5">${state.metronomeBpm || 120} BPM</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="changeMetronomeBpm(-5)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-base flex items-center justify-center transition" title="-5 BPM">-</button>
+                            <button onclick="changeMetronomeBpm(5)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-base flex items-center justify-center transition" title="+5 BPM">+</button>
+                            <button onclick="toggleMetronome()" class="metro-toggle-btn h-11 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shrink-0">Start</button>
+                        </div>
+                    </div>
+                `;
+            }
+
             return '';
         }
 
@@ -998,38 +1095,51 @@
             const containers = document.querySelectorAll('.ranking-container');
             containers.forEach(container => {
                 if (state.laps.length === 0) {
-                    container.innerHTML = '<div class="text-slate-400 text-center py-8 text-xs">Noch keine Rundenzeiten.<br>Tippe auf das Fahnen-Icon einer Stoppuhr.</div>';
+                    container.innerHTML = '<div class="text-slate-400 text-center py-8 text-xs">Noch keine Zeiten.<br>Tippe auf das Fahnen-Icon einer Stoppuhr.</div>';
                     return;
                 }
                 if (rankingMode === 'sorted') {
-                    const sorted = [...state.laps].sort((a, b) => a.lapTime - b.lapTime);
-                    container.innerHTML = sorted.map((lap, idx) => `
-                        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
-                                <span class="font-semibold text-slate-800 truncate">${lap.swLabel}</span>
-                            </div>
-                            <div class="text-right font-mono-num shrink-0">
-                                <div class="font-bold text-slate-900">${formatTime(lap.lapTime)}</div>
-                                <div class="text-[10px] text-slate-400">Ges: ${formatTime(lap.totalTime)}</div>
-                            </div>
-                        </div>
-                    `).join('');
-                } else {
                     const groups = {};
+                    const order = [];
                     state.laps.forEach(l => {
-                        if (!groups[l.swLabel]) groups[l.swLabel] = [];
-                        groups[l.swLabel].push(l);
+                        const key = l.swId || l.swLabel;
+                        if (!groups[key]) {
+                            groups[key] = {
+                                label: l.swLabel,
+                                swNum: l.swNum ?? Number.MAX_SAFE_INTEGER,
+                                items: []
+                            };
+                            order.push(key);
+                        }
+                        groups[key].items.push(l);
                     });
-                    container.innerHTML = Object.entries(groups).map(([label, list]) => `
-                        <div class="mb-2">
-                            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide px-1 mb-1">${label}</div>
-                            ${list.map((lap, i) => `
-                                <div class="flex items-center justify-between px-3 py-1.5 mb-1 rounded-xl bg-slate-50 font-mono-num">
-                                    <span class="text-slate-500 text-xs">Runde ${i + 1}</span>
-                                    <span class="font-bold text-slate-900">${formatTime(lap.lapTime)}</span>
+                    order.sort((a, b) => {
+                        const ga = groups[a];
+                        const gb = groups[b];
+                        if (ga.swNum !== gb.swNum) return ga.swNum - gb.swNum;
+                        return ga.label.localeCompare(gb.label, 'de');
+                    });
+                    container.innerHTML = order.map(key => {
+                        const grp = groups[key];
+                        return `
+                            <div class="mb-3">
+                                <div class="text-xs font-extrabold text-slate-700 uppercase tracking-wide px-1 mb-1.5">${grp.label}</div>
+                                <div class="space-y-1">
+                                    ${grp.items.map(lap => `
+                                        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 font-mono-num">
+                                            <span class="font-semibold text-slate-700 text-xs truncate pr-2">${grp.label}</span>
+                                            <span class="font-bold text-slate-900 text-sm">${formatTime(lap.totalTime ?? lap.lapTime)}</span>
+                                        </div>
+                                    `).join('')}
                                 </div>
-                            `).join('')}
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    container.innerHTML = state.laps.map(lap => `
+                        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 font-mono-num">
+                            <span class="font-semibold text-slate-800 text-xs truncate pr-2">${lap.swLabel}</span>
+                            <span class="font-bold text-slate-900 text-sm">${formatTime(lap.totalTime ?? lap.lapTime)}</span>
                         </div>
                     `).join('');
                 }
@@ -1037,8 +1147,8 @@
         }
 
         function toggleRankingMode() {
-            rankingMode = rankingMode === 'sorted' ? 'grouped' : 'sorted';
-            showToast(rankingMode === 'sorted' ? 'Sortiert nach schnellster Runde' : 'Gruppiert nach Stoppuhr');
+            rankingMode = rankingMode === 'sorted' ? 'normal' : 'sorted';
+            showToast(rankingMode === 'sorted' ? 'Sortiert nach Stoppuhr' : 'Normale Reihenfolge');
             renderAllRankings();
         }
 
@@ -1154,6 +1264,9 @@
             const clamped = clampPositionToBoard(dragData.origX + dx, dragData.origY + dy, dragData.w);
             dragData.el.style.left = clamped.x + 'px';
             dragData.el.style.top = clamped.y + 'px';
+            dragData.w.x = clamped.x;
+            dragData.w.y = clamped.y;
+            saveState();
         }
 
         function endDrag(e) {
@@ -1254,6 +1367,7 @@
         }
 
         function resetLayout() {
+            hasInitializedLayout = false;
             state = getDefaultState();
             xRatio = 1;
             loadState();
@@ -1314,6 +1428,10 @@
            ========================================================= */
         window.addEventListener('resize', fitBoardToViewport);
         window.addEventListener('beforeunload', saveState);
+        window.addEventListener('pagehide', saveState);
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'hidden') saveState();
+        });
         window.onload = function() {
             loadState();
             renderBoard();
