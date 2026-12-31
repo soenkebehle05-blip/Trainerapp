@@ -38,8 +38,9 @@
         .board-bg {
             background-color: var(--bg-color);
         }
-        .editing .board-bg {
-            background-image: radial-gradient(#d1d5db 1.8px, transparent 1.8px);
+        .editing .board-bg,
+        .editing #board {
+            background-image: radial-gradient(#94a3b8 2px, transparent 2px);
             background-size: var(--grid-size) var(--grid-size);
             background-position: 24px 24px;
         }
@@ -255,11 +256,18 @@
                     </div>
                 </div>
 
-                <!-- Beliebige Stoppuhren Auswahl -->
+                <!-- Auswahl für Beliebige starten -->
                 <div class="border-t border-slate-100 pt-5">
-                    <h3 class="text-sm font-bold text-slate-800 mb-1">Auswahl für „Beliebige starten / zurücksetzen“</h3>
-                    <p class="text-xs text-slate-500 mb-3">Wähle die Stoppuhren aus, die beim Tippen auf „Beliebige starten“ oder „Beliebige zurücksetzen“ gesteuert werden:</p>
-                    <div id="settings-sw-list" class="grid grid-cols-2 gap-2"></div>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Auswahl für „Beliebige starten“</h3>
+                    <p class="text-xs text-slate-500 mb-3">Wähle die Stoppuhren aus, die beim Tippen auf „Beliebige starten“ gesteuert werden:</p>
+                    <div id="settings-sw-start-list" class="grid grid-cols-2 gap-2"></div>
+                </div>
+
+                <!-- Auswahl für Beliebige zurücksetzen -->
+                <div class="border-t border-slate-100 pt-5">
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Auswahl für „Beliebige zurücksetzen“</h3>
+                    <p class="text-xs text-slate-500 mb-3">Wähle die Stoppuhren aus, die beim Tippen auf „Beliebige zurücksetzen“ zurückgesetzt werden:</p>
+                    <div id="settings-sw-reset-list" class="grid grid-cols-2 gap-2"></div>
                 </div>
 
                 <!-- Verzögerung in Sekunden -->
@@ -312,7 +320,7 @@
         let activeBoardW = REF_BOARD_W;
         let xRatio = 1;
         let hasInitializedLayout = false;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v8';
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v9';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -332,11 +340,12 @@
 
         let state = {
             widgets: [],
-            laps: [],          // { id, swId, swLabel, lapTime, totalTime, createdAt }
-            selectedSwIds: [], // Für "Beliebige starten / zurücksetzen"
+            laps: [],                 // { id, swId, swLabel, lapTime, totalTime, createdAt }
+            selectedStartSwIds: [],   // Für "Beliebige starten"
+            selectedResetSwIds: [],   // Für "Beliebige zurücksetzen"
             delaySeconds: 3,
             nextSwNumber: 1,
-            planImages: {},    // widgetId -> dataUrl
+            planImages: {},           // widgetId -> dataUrl
             metronomeBpm: 120,
             bgColor: '#ffffff'
         };
@@ -463,7 +472,8 @@
                     { id: 'metro_1',   type: 'metronome',          x: 816,  y: 960, w: 336, h: 112 }
                 ],
                 laps: [],
-                selectedSwIds: ['sw_1', 'sw_3'],
+                selectedStartSwIds: ['sw_1', 'sw_3'],
+                selectedResetSwIds: ['sw_1', 'sw_3'],
                 delaySeconds: 3,
                 nextSwNumber: 7,
                 planImages: {},
@@ -492,6 +502,12 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     state = Object.assign(getDefaultState(), parsed);
+                    if (!Array.isArray(parsed.selectedStartSwIds) && Array.isArray(parsed.selectedSwIds)) {
+                        state.selectedStartSwIds = [...parsed.selectedSwIds];
+                    }
+                    if (!Array.isArray(parsed.selectedResetSwIds) && Array.isArray(parsed.selectedSwIds)) {
+                        state.selectedResetSwIds = [...parsed.selectedSwIds];
+                    }
                     hadSavedState = true;
                 } else {
                     state = getDefaultState();
@@ -703,9 +719,9 @@
 
         function resetSelectedStopwatches() {
             if (isEditing) return;
-            const targets = state.widgets.filter(w => isStopwatch(w.type) && state.selectedSwIds.includes(w.id));
+            const targets = state.widgets.filter(w => isStopwatch(w.type) && state.selectedResetSwIds.includes(w.id));
             if (targets.length === 0) {
-                showToast('Bitte wähle in den Einstellungen erst Stoppuhren aus.');
+                showToast('Bitte wähle in den Einstellungen erst Stoppuhren für „Beliebige zurücksetzen“ aus.');
                 openSettingsModal();
                 return;
             }
@@ -770,9 +786,9 @@
 
         function startStopSelected() {
             if (isEditing) return;
-            const targets = state.widgets.filter(w => isStopwatch(w.type) && state.selectedSwIds.includes(w.id));
+            const targets = state.widgets.filter(w => isStopwatch(w.type) && state.selectedStartSwIds.includes(w.id));
             if (targets.length === 0) {
-                showToast('Bitte wähle in den Einstellungen erst Stoppuhren aus.');
+                showToast('Bitte wähle in den Einstellungen erst Stoppuhren für „Beliebige starten“ aus.');
                 openSettingsModal();
                 return;
             }
@@ -1368,30 +1384,36 @@
 
         function removeWidget(id) {
             state.widgets = state.widgets.filter(w => w.id !== id);
-            state.selectedSwIds = state.selectedSwIds.filter(sid => sid !== id);
+            state.selectedStartSwIds = state.selectedStartSwIds.filter(sid => sid !== id);
+            state.selectedResetSwIds = state.selectedResetSwIds.filter(sid => sid !== id);
             delete swRuntime[id];
             delete state.planImages[id];
             saveState();
             renderBoard();
         }
 
+        function buildSwCheckboxListHTML(sws, selectedIds, inputClass) {
+            if (sws.length === 0) {
+                return '<div class="col-span-2 text-xs text-slate-400">Keine Stoppuhren auf dem Dashboard.</div>';
+            }
+            return sws.map(w => {
+                const checked = selectedIds.includes(w.id) ? 'checked' : '';
+                return `
+                    <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" value="${w.id}" ${checked} class="${inputClass} w-5 h-5 rounded accent-indigo-600">
+                        <span class="text-sm font-semibold text-slate-800 truncate">${w.label}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
         function openSettingsModal() {
             applyBgColor(state.bgColor || '#ffffff');
-            const listEl = document.getElementById('settings-sw-list');
+            const startListEl = document.getElementById('settings-sw-start-list');
+            const resetListEl = document.getElementById('settings-sw-reset-list');
             const sws = state.widgets.filter(w => isStopwatch(w.type));
-            if (sws.length === 0) {
-                listEl.innerHTML = '<div class="col-span-2 text-xs text-slate-400">Keine Stoppuhren auf dem Dashboard.</div>';
-            } else {
-                listEl.innerHTML = sws.map(w => {
-                    const checked = state.selectedSwIds.includes(w.id) ? 'checked' : '';
-                    return `
-                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
-                            <input type="checkbox" value="${w.id}" ${checked} class="sw-select-cb w-5 h-5 rounded accent-indigo-600">
-                            <span class="text-sm font-semibold text-slate-800 truncate">${w.label}</span>
-                        </label>
-                    `;
-                }).join('');
-            }
+            startListEl.innerHTML = buildSwCheckboxListHTML(sws, state.selectedStartSwIds, 'sw-start-cb');
+            resetListEl.innerHTML = buildSwCheckboxListHTML(sws, state.selectedResetSwIds, 'sw-reset-cb');
             document.getElementById('settings-delay').value = state.delaySeconds;
             document.getElementById('modal-settings').classList.remove('hidden');
             document.getElementById('modal-settings').classList.add('flex');
@@ -1401,8 +1423,10 @@
             document.getElementById('modal-settings').classList.remove('flex');
         }
         function saveSettingsFromModal() {
-            const cbs = document.querySelectorAll('.sw-select-cb:checked');
-            state.selectedSwIds = Array.from(cbs).map(cb => cb.value);
+            const startCbs = document.querySelectorAll('.sw-start-cb:checked');
+            const resetCbs = document.querySelectorAll('.sw-reset-cb:checked');
+            state.selectedStartSwIds = Array.from(startCbs).map(cb => cb.value);
+            state.selectedResetSwIds = Array.from(resetCbs).map(cb => cb.value);
             state.delaySeconds = Math.max(1, Math.min(30, parseInt(document.getElementById('settings-delay').value, 10) || 3));
             const picker = document.getElementById('settings-bg-color');
             if (picker) applyBgColor(picker.value);
