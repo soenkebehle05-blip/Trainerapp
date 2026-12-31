@@ -140,7 +140,7 @@
 
             <!-- Immer sichtbar: Einstellungen -->
             <button onclick="openSettingsModal()" class="h-11 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-semibold text-sm flex items-center gap-1.5 border border-slate-200 transition" title="Einstellungen">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                 <span class="hidden sm:inline">Einstellungen</span>
             </button>
 
@@ -163,42 +163,60 @@
     <!-- Hauptfläche 2: Intervall-Timer + Raster -->
     <section id="intervals-view" class="relative flex-1 overflow-hidden board-bg hidden">
         <div id="intervals-scale-wrap" class="w-full h-full flex flex-col lg:flex-row p-3 sm:p-4 gap-3 sm:gap-4 overflow-hidden">
-            <!-- Linker Hauptbereich: Intervalle Timer -->
+            <!-- Linker Hauptbereich: Kästchen mit Timer (00:00 + Start links / Stopp rechts) ODER Hinzufügen-/Bearbeiten-Fenster -->
             <div class="w-full lg:w-[58%] h-1/2 lg:h-full bg-white rounded-3xl shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] border border-slate-200 flex flex-col overflow-hidden shrink-0">
-                <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
-                    <div class="font-extrabold text-lg text-slate-900">Intervalle Timer</div>
-                    <div class="flex items-center gap-2">
-                        <label class="text-xs font-bold text-slate-600">Wiederholungen:</label>
-                        <input id="iv-rounds-input" type="number" min="1" max="99" value="3" onchange="updateIntervalConfigFromInputs()" class="w-16 h-9 px-2 rounded-xl border border-slate-300 font-mono-num font-bold text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <!-- Standard-Timer-Kästchen links (ohne Hinzufügen-Bereich) -->
+                <div id="iv-player-panel" class="w-full h-full flex flex-col justify-between p-5 sm:p-7">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div id="iv-active-preset-name" class="text-xs font-extrabold uppercase tracking-wider text-slate-400 truncate">Aktueller Intervalltimer</div>
+                            <div id="iv-phase-label" class="text-sm sm:text-base font-extrabold text-emerald-600 truncate mt-0.5">Bereit</div>
+                        </div>
+                        <div id="iv-round-label" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 font-mono-num text-xs font-bold shrink-0">Runde 1 / 3</div>
                     </div>
-                </div>
 
-                <!-- Live-Timer-Anzeige -->
-                <div id="iv-live-banner" class="px-5 py-3 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
-                    <div class="min-w-0">
-                        <div id="iv-phase-label" class="text-xs uppercase tracking-wider font-bold text-emerald-400 truncate">Bereit – 1. Aufgabe</div>
-                        <div id="iv-round-label" class="text-xs text-slate-300 font-semibold mt-0.5">Runde 1 / 3</div>
+                    <!-- Große 00:00 Anzeige -->
+                    <div class="flex-1 flex flex-col items-center justify-center my-2">
+                        <div id="iv-remaining-display" class="font-mono-num text-7xl sm:text-8xl lg:text-9xl font-extrabold tracking-tight text-slate-900 leading-none">00:00</div>
                     </div>
-                    <div id="iv-remaining-display" class="font-mono-num text-4xl sm:text-5xl font-extrabold tracking-tight leading-none">00:30</div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button id="iv-btn-start" onclick="toggleIntervalTimer()" class="h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">Start</button>
-                        <button onclick="resetIntervalTimer()" class="h-11 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition">Reset</button>
-                    </div>
-                </div>
 
-                <!-- Aufgaben & Pausen konfigurieren -->
-                <div id="iv-tasks-list" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3"></div>
-
-                <!-- Aufgabe hinzufügen & Speichern -->
-                <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-                    <button onclick="addIntervalTask()" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs border border-slate-300 transition">
-                        + Aufgabe hinzufügen
-                    </button>
-                    <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
-                        <input id="iv-save-name" type="text" placeholder="Name zum Speichern..." class="h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold w-40 sm:w-48 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <button onclick="saveCurrentIntervalPreset()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shrink-0">
-                            Speichern
+                    <!-- Unten links: Start-Symbol | Unten rechts: Stopp-Symbol -->
+                    <div class="flex items-center justify-between gap-4 pt-2">
+                        <button id="iv-btn-start" onclick="toggleIntervalTimer()" class="h-16 px-7 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold flex items-center justify-center gap-2.5 shadow-sm transition" title="Start / Pause">
+                            <svg id="iv-start-icon" class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            <span id="iv-start-text" class="text-base font-extrabold">Start</span>
                         </button>
+
+                        <button id="iv-btn-stop" onclick="stopAndResetIntervalTimer()" class="h-16 px-7 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold flex items-center justify-center gap-2.5 shadow-sm transition" title="Stopp & Zurücksetzen">
+                            <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                            <span class="text-base font-extrabold">Stopp</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hinzufügen-/Bearbeiten-Fenster links (klappt beim Klick auf den kleinen Button auf und zu) -->
+                <div id="iv-builder-panel" class="hidden w-full h-full flex-col overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+                        <div class="font-extrabold text-base sm:text-lg text-slate-900">Intervalltimer erstellen &amp; bearbeiten</div>
+                        <div class="flex items-center gap-2">
+                            <label class="text-xs font-bold text-slate-600">Runden:</label>
+                            <input id="iv-rounds-input" type="number" min="1" max="99" value="3" onchange="updateIntervalConfigFromInputs()" class="w-16 h-9 px-2 rounded-xl border border-slate-300 font-mono-num font-bold text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <button onclick="toggleIntervalBuilder(false)" class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">Schließen</button>
+                        </div>
+                    </div>
+
+                    <div id="iv-tasks-list" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3"></div>
+
+                    <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                        <button onclick="addIntervalTask()" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs border border-slate-300 transition">
+                            + Aufgabe hinzufügen
+                        </button>
+                        <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+                            <input id="iv-save-name" type="text" placeholder="Timer-Name..." class="h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold w-40 sm:w-48 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <button onclick="saveCurrentIntervalPreset()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shrink-0">
+                                Speichern
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -297,21 +315,25 @@
                 </button>
             </div>
             <div class="p-5 overflow-y-auto custom-scroll grid grid-cols-2 gap-3">
+                <button onclick="addIvWidget('iv_builder_toggle')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">+⏱</div>
+                    <div><div class="font-bold text-sm">Timer-Fenster Button</div><div class="text-xs text-slate-500">112 × 112 px (kleiner als Ordner)</div></div>
+                </button>
                 <button onclick="addIvWidget('iv_cross')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-cyan-600 text-white flex items-center justify-center font-bold">✚</div>
-                    <div><div class="font-bold text-sm">Sekundenkreuz</div><div class="text-xs text-slate-500">Raster-Feld</div></div>
+                    <div><div class="font-bold text-sm">Sekundenkreuz</div><div class="text-xs text-slate-500">336 × 336 px</div></div>
                 </button>
                 <button onclick="addIvWidget('iv_folder')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold">📁</div>
-                    <div><div class="font-bold text-sm">Ordner</div><div class="text-xs text-slate-500">Gespeicherte Intervalle</div></div>
+                    <div><div class="font-bold text-sm">Ordner</div><div class="text-xs text-slate-500">144 × 144 px</div></div>
                 </button>
                 <button onclick="addIvWidget('iv_recent')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">🕘</div>
-                    <div><div class="font-bold text-sm">Zuletzt verwendet</div><div class="text-xs text-slate-500">Zuletzt genutzte Timer</div></div>
+                    <div><div class="font-bold text-sm">Zuletzt verwendet</div><div class="text-xs text-slate-500">288 × 288 px</div></div>
                 </button>
                 <button onclick="addIvWidget('iv_volume')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
                     <div class="w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center font-bold">🔊</div>
-                    <div><div class="font-bold text-sm">Lautstärkeregler</div><div class="text-xs text-slate-500">Signal-Lautstärke</div></div>
+                    <div><div class="font-bold text-sm">Lautstärkeregler</div><div class="text-xs text-slate-500">144 × 288 px</div></div>
                 </button>
             </div>
         </div>
@@ -323,7 +345,7 @@
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <div>
                     <h2 class="text-lg font-bold text-slate-900">Ordner – Gespeicherte Intervalle</h2>
-                    <p class="text-xs text-slate-500">Tippe auf ein gespeichertes Intervall zum Laden.</p>
+                    <p class="text-xs text-slate-500">Tippe auf ein gespeichertes Intervall zum automatischen Laden.</p>
                 </div>
                 <button onclick="closeIvFolderModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -426,7 +448,7 @@
         let activeBoardW = REF_BOARD_W;
         let xRatio = 1;
         let hasInitializedLayout = false;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v10';
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v11';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -444,28 +466,30 @@
             metronome:          { w: 336, h: 112 }
         };
 
+        // Ordner ist 144x144, der neue Button ist bewusst etwas kleiner: 112x112
         const IV_WIDGET_SIZES = {
-            iv_cross:  { w: 336, h: 336 },
-            iv_folder: { w: 144, h: 144 },
-            iv_recent: { w: 288, h: 288 },
-            iv_volume: { w: 144, h: 288 }
+            iv_builder_toggle: { w: 112, h: 112 },
+            iv_cross:          { w: 336, h: 336 },
+            iv_folder:         { w: 144, h: 144 },
+            iv_recent:         { w: 288, h: 288 },
+            iv_volume:         { w: 144, h: 288 }
         };
 
         let state = {
             widgets: [],
-            laps: [],                 // { id, swId, swLabel, lapTime, totalTime, createdAt }
-            selectedStartSwIds: [],   // Für "Beliebige starten"
-            selectedResetSwIds: [],   // Für "Beliebige zurücksetzen"
+            laps: [],
+            selectedStartSwIds: [],
+            selectedResetSwIds: [],
             delaySeconds: 3,
             nextSwNumber: 1,
-            planImages: {},           // widgetId -> dataUrl
+            planImages: {},
             metronomeBpm: 120,
             bgColor: '#ffffff',
+            activeIntervalName: 'Kein Intervall geladen',
             intervalConfig: {
                 rounds: 3,
                 tasks: [
-                    { id: 'task_1', name: '1. Aufgabe', workSec: 30, restSec: 15 },
-                    { id: 'task_2', name: '2. Aufgabe', workSec: 30, restSec: 15 }
+                    { id: 'task_1', name: '1. Aufgabe', restLabel: 'Pause', workSec: 0, restSec: 0 }
                 ]
             },
             savedIntervals: [],
@@ -484,6 +508,7 @@
         let audioCtx = null;
         let metronomeTimer = null;
         let metronomeRunning = false;
+        let ivBuilderOpen = false;
 
         /* =========================================================
            TAB-WECHSEL (1. STOPPUHR / 2. INTERVALLE)
@@ -541,7 +566,7 @@
         }
 
         /* =========================================================
-           ANSICHT OHNE SCROLLEN EINPASSEN (NUR LINKS/RECHTS OHNE RAND, HÖHE UNVERÄNDERT)
+           ANSICHT OHNE SCROLLEN EINPASSEN
            ========================================================= */
         function computeHorizontalBoardMetrics() {
             const wrapper = document.getElementById('canvas-wrapper');
@@ -590,43 +615,27 @@
         }
 
         /* =========================================================
-           STANDARD-LAYOUT (AUF 1792 x 1136 px EINGEPASST)
+           STANDARD-LAYOUT
            ========================================================= */
         function getDefaultState() {
             return {
                 widgets: [
-                    // Große Stoppuhr (448 x 512)
                     { id: 'sw_1', type: 'stopwatch_lg', x: 48,   y: 48,  w: 448, h: 512, swNum: 1, label: 'Stoppuhr 1' },
-                    // Kleine Stoppuhr direkt unter der großen Stoppuhr (224 x 256)
                     { id: 'sw_2', type: 'stopwatch_sm', x: 48,   y: 576, w: 224, h: 256, swNum: 2, label: 'Stoppuhr 2' },
-
-                    // Zwei kleine Stoppuhren nebeneinander oben (224 x 256 je)
                     { id: 'sw_3', type: 'stopwatch_sm', x: 528,  y: 48,  w: 224, h: 256, swNum: 3, label: 'Stoppuhr 3' },
                     { id: 'sw_4', type: 'stopwatch_sm', x: 768,  y: 48,  w: 224, h: 256, swNum: 4, label: 'Stoppuhr 4' },
-
-                    // Zwei kleine Stoppuhren darunter (224 x 256 je)
                     { id: 'sw_5', type: 'stopwatch_sm', x: 528,  y: 336, w: 224, h: 256, swNum: 5, label: 'Stoppuhr 5' },
                     { id: 'sw_6', type: 'stopwatch_sm', x: 768,  y: 336, w: 224, h: 256, swNum: 6, label: 'Stoppuhr 6' },
-
-                    // Rangliste so groß wie eine große (448x512) + eine kleine Stoppuhr (224x256) => 448 x 768
                     { id: 'rank_1', type: 'ranking', x: 1056, y: 48,  w: 448, h: 768 },
-
-                    // Plan-Feld mit 448 x 512 (innerhalb von 1792 x 1136 px)
                     { id: 'plan_1', type: 'plan',    x: 1296, y: 576, w: 448, h: 512 },
-
-                    // Uhrzeit (512 x 256) & Sekundenkreuz (448 x 448)
                     { id: 'clock_1', type: 'clock',  x: 288,  y: 576, w: 512, h: 256 },
                     { id: 'cross_1', type: 'cross',  x: 528,  y: 624, w: 448, h: 448 },
-
-                    // 112x112 Steuer-Buttons (unverändert in der Größe)
                     { id: 'b_all',     type: 'btn_all',            x: 816,  y: 624, w: 112, h: 112 },
                     { id: 'b_sel',     type: 'btn_selected',       x: 928,  y: 624, w: 112, h: 112 },
                     { id: 'b_sig',     type: 'btn_signal',         x: 816,  y: 736, w: 112, h: 112 },
                     { id: 'b_del',     type: 'btn_delay',          x: 928,  y: 736, w: 112, h: 112 },
                     { id: 'b_rst_all', type: 'btn_reset_all',      x: 816,  y: 848, w: 112, h: 112 },
                     { id: 'b_rst_sel', type: 'btn_reset_selected', x: 928,  y: 848, w: 112, h: 112 },
-
-                    // Metronom (3 x 112 = 336 px breit, 112 px hoch)
                     { id: 'metro_1',   type: 'metronome',          x: 816,  y: 960, w: 336, h: 112 }
                 ],
                 laps: [],
@@ -637,21 +646,22 @@
                 planImages: {},
                 metronomeBpm: 120,
                 bgColor: '#ffffff',
+                activeIntervalName: 'Kein Intervall geladen',
                 intervalConfig: {
                     rounds: 3,
                     tasks: [
-                        { id: 'task_1', name: '1. Aufgabe', workSec: 30, restSec: 15 },
-                        { id: 'task_2', name: '2. Aufgabe', workSec: 30, restSec: 15 }
+                        { id: 'task_1', name: '1. Aufgabe', restLabel: 'Pause', workSec: 0, restSec: 0 }
                     ]
                 },
                 savedIntervals: [],
                 recentIntervalIds: [],
                 signalVolume: 0.8,
                 intervalWidgets: [
-                    { id: 'ivw_recent', type: 'iv_recent', x: 24,  y: 24,  w: 288, h: 288 },
-                    { id: 'ivw_vol',    type: 'iv_volume', x: 336, y: 24,  w: 144, h: 288 },
-                    { id: 'ivw_cross',  type: 'iv_cross',  x: 144, y: 336, w: 336, h: 336 },
-                    { id: 'ivw_folder', type: 'iv_folder', x: 336, y: 696, w: 144, h: 144 }
+                    { id: 'ivw_toggle', type: 'iv_builder_toggle', x: 24,  y: 24,  w: 112, h: 112 },
+                    { id: 'ivw_folder', type: 'iv_folder',         x: 168, y: 24,  w: 144, h: 144 },
+                    { id: 'ivw_vol',    type: 'iv_volume',         x: 336, y: 24,  w: 144, h: 288 },
+                    { id: 'ivw_recent', type: 'iv_recent',         x: 24,  y: 336, w: 288, h: 288 },
+                    { id: 'ivw_cross',  type: 'iv_cross',          x: 144, y: 648, w: 336, h: 336 }
                 ]
             };
         }
@@ -687,6 +697,8 @@
                     }
                     if (!Array.isArray(state.intervalWidgets) || state.intervalWidgets.length === 0) {
                         state.intervalWidgets = getDefaultState().intervalWidgets;
+                    } else if (!state.intervalWidgets.some(w => w.type === 'iv_builder_toggle')) {
+                        state.intervalWidgets.unshift({ id: 'ivw_toggle', type: 'iv_builder_toggle', x: 24, y: 24, w: 112, h: 112 });
                     }
                     hadSavedState = true;
                 } else {
@@ -730,7 +742,7 @@
         }
 
         /* =========================================================
-           AUDIO, METRONOM, INTERVALL-TIMER & SPRACHAUSGABE
+           AUDIO & METRONOM
            ========================================================= */
         function playBeep(freq = 880, duration = 0.18, volOverride = null) {
             try {
@@ -821,27 +833,51 @@
         }
 
         /* =========================================================
-           INTERVALL-TIMER LOGIK
+           INTERVALL-TIMER LOGIK & TOGGLE-FENSTER
            ========================================================= */
         let ivTimer = {
             running: false,
             round: 1,
             taskIndex: 0,
             phase: 'work', // 'work' | 'rest'
-            remainingSec: 30,
+            remainingSec: 0,
             lastTickPerf: 0,
             finished: false
         };
+
+        function toggleIntervalBuilder(forceState = null) {
+            if (isEditing) return;
+            ivBuilderOpen = typeof forceState === 'boolean' ? forceState : !ivBuilderOpen;
+            const playerPanel = document.getElementById('iv-player-panel');
+            const builderPanel = document.getElementById('iv-builder-panel');
+            if (!playerPanel || !builderPanel) return;
+
+            if (ivBuilderOpen) {
+                playerPanel.classList.add('hidden');
+                builderPanel.classList.remove('hidden');
+                builderPanel.classList.add('flex');
+                renderIntervalTasksEditor();
+            } else {
+                builderPanel.classList.add('hidden');
+                builderPanel.classList.remove('flex');
+                playerPanel.classList.remove('hidden');
+                updateIntervalTimerDisplay();
+            }
+        }
 
         function buildIntervalPhases() {
             const cfg = state.intervalConfig || getDefaultState().intervalConfig;
             const phases = [];
             (cfg.tasks || []).forEach((t, idx) => {
-                const work = Math.max(1, parseInt(t.workSec, 10) || 10);
+                const work = Math.max(0, parseInt(t.workSec, 10) || 0);
                 const rest = Math.max(0, parseInt(t.restSec, 10) || 0);
-                phases.push({ taskIndex: idx, taskName: t.name || `${idx + 1}. Aufgabe`, phase: 'work', sec: work });
+                const taskName = (t.name && t.name.trim()) ? t.name.trim() : `${idx + 1}. Aufgabe`;
+                const restLabel = (t.restLabel && t.restLabel.trim()) ? t.restLabel.trim() : 'Pause';
+                if (work > 0) {
+                    phases.push({ taskIndex: idx, taskName, restLabel, phase: 'work', sec: work });
+                }
                 if (rest > 0) {
-                    phases.push({ taskIndex: idx, taskName: t.name || `${idx + 1}. Aufgabe`, phase: 'rest', sec: rest });
+                    phases.push({ taskIndex: idx, taskName, restLabel, phase: 'rest', sec: rest });
                 }
             });
             return phases;
@@ -854,20 +890,29 @@
             ivTimer.taskIndex = 0;
             const phases = buildIntervalPhases();
             if (phases.length > 0) {
+                ivTimer.taskIndex = phases[0].taskIndex;
                 ivTimer.phase = phases[0].phase;
                 ivTimer.remainingSec = phases[0].sec;
             } else {
                 ivTimer.phase = 'work';
-                ivTimer.remainingSec = 30;
+                ivTimer.remainingSec = 0;
             }
             updateIntervalTimerDisplay();
-            if (!silent) showToast('Intervall-Timer zurückgesetzt');
+            if (!silent) showToast('Intervalltimer gestoppt & zurückgesetzt');
+        }
+
+        function stopAndResetIntervalTimer() {
+            if (isEditing) return;
+            resetIntervalTimer(false);
         }
 
         function toggleIntervalTimer() {
             if (isEditing) return;
             const phases = buildIntervalPhases();
-            if (phases.length === 0) return;
+            if (phases.length === 0) {
+                showToast('Kein Intervall mit Sekunden gesetzt (00:00).');
+                return;
+            }
 
             if (ivTimer.finished) {
                 resetIntervalTimer(true);
@@ -892,7 +937,7 @@
             const phases = buildIntervalPhases();
             const totalRounds = Math.max(1, parseInt(state.intervalConfig.rounds, 10) || 1);
 
-            while (rem <= 0 && ivTimer.running) {
+            while (rem <= 0 && ivTimer.running && phases.length > 0) {
                 const currentIdx = phases.findIndex(p => p.taskIndex === ivTimer.taskIndex && p.phase === ivTimer.phase);
                 const nextIdx = currentIdx + 1;
                 if (nextIdx < phases.length) {
@@ -928,37 +973,47 @@
         }
 
         function updateIntervalTimerDisplay() {
+            const presetEl = document.getElementById('iv-active-preset-name');
             const phaseEl = document.getElementById('iv-phase-label');
             const roundEl = document.getElementById('iv-round-label');
             const dispEl = document.getElementById('iv-remaining-display');
             const startBtn = document.getElementById('iv-btn-start');
+            const startIcon = document.getElementById('iv-start-icon');
+            const startText = document.getElementById('iv-start-text');
             if (!phaseEl || !roundEl || !dispEl || !startBtn) return;
+
+            if (presetEl) {
+                presetEl.textContent = state.activeIntervalName || 'Aktueller Intervalltimer';
+            }
 
             const totalRounds = Math.max(1, parseInt(state.intervalConfig.rounds, 10) || 1);
             const tasks = state.intervalConfig.tasks || [];
-            const currentTask = tasks[ivTimer.taskIndex] || tasks[0] || { name: '1. Aufgabe' };
-            const taskTitle = currentTask.name || `${ivTimer.taskIndex + 1}. Aufgabe`;
+            const currentTask = tasks[ivTimer.taskIndex] || tasks[0] || { name: '1. Aufgabe', restLabel: 'Pause' };
+            const taskTitle = (currentTask.name && currentTask.name.trim()) ? currentTask.name.trim() : `${ivTimer.taskIndex + 1}. Aufgabe`;
+            const restTitle = (currentTask.restLabel && currentTask.restLabel.trim()) ? currentTask.restLabel.trim() : 'Pause';
 
             if (ivTimer.finished) {
                 phaseEl.textContent = 'Fertig!';
-                phaseEl.className = 'text-xs uppercase tracking-wider font-bold text-amber-400 truncate';
+                phaseEl.className = 'text-sm sm:text-base font-extrabold text-amber-600 truncate mt-0.5';
             } else if (ivTimer.phase === 'rest') {
-                phaseEl.textContent = `Pause (${taskTitle})`;
-                phaseEl.className = 'text-xs uppercase tracking-wider font-bold text-sky-400 truncate';
+                phaseEl.textContent = `${restTitle} (${taskTitle})`;
+                phaseEl.className = 'text-sm sm:text-base font-extrabold text-sky-600 truncate mt-0.5';
             } else {
                 phaseEl.textContent = taskTitle;
-                phaseEl.className = 'text-xs uppercase tracking-wider font-bold text-emerald-400 truncate';
+                phaseEl.className = 'text-sm sm:text-base font-extrabold text-emerald-600 truncate mt-0.5';
             }
 
             roundEl.textContent = `Runde ${ivTimer.round} / ${totalRounds}`;
             dispEl.textContent = formatSecondsMMSS(ivTimer.remainingSec);
 
             if (ivTimer.running) {
-                startBtn.className = 'h-11 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition';
-                startBtn.textContent = 'Pause';
+                startBtn.className = 'h-16 px-7 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold flex items-center justify-center gap-2.5 shadow-sm transition';
+                if (startIcon) startIcon.innerHTML = '<path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>';
+                if (startText) startText.textContent = 'Pause';
             } else {
-                startBtn.className = 'h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition';
-                startBtn.textContent = 'Start';
+                startBtn.className = 'h-16 px-7 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold flex items-center justify-center gap-2.5 shadow-sm transition';
+                if (startIcon) startIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+                if (startText) startText.textContent = 'Start';
             }
         }
 
@@ -972,24 +1027,34 @@
             }
 
             const tasks = state.intervalConfig.tasks || [];
-            container.innerHTML = tasks.map((t, idx) => `
-                <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col gap-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <input type="text" value="${t.name || (idx + 1) + '. Aufgabe'}" onchange="updateTaskField(${idx}, 'name', this.value)" class="font-bold text-sm text-slate-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200 flex-1 min-w-0">
-                        ${tasks.length > 1 ? `<button onclick="removeIntervalTask(${idx})" class="h-8 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200">Entfernen</button>` : ''}
+            container.innerHTML = tasks.map((t, idx) => {
+                const taskName = (t.name && t.name.trim()) ? t.name.trim() : `${idx + 1}. Aufgabe`;
+                const restLabel = (t.restLabel && t.restLabel.trim()) ? t.restLabel.trim() : 'Pause';
+                return `
+                    <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <input type="text" value="${taskName}" placeholder="Aufgabenname..." onchange="updateTaskField(${idx}, 'name', this.value)" class="font-bold text-sm text-slate-900 bg-white px-3 py-1.5 rounded-xl border border-slate-200 flex-1 min-w-0">
+                            ${tasks.length > 1 ? `<button onclick="removeIntervalTask(${idx})" class="h-9 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200">Entfernen</button>` : ''}
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200">
+                                <input type="text" value="${taskName}" placeholder="Aufgabe" onchange="updateTaskField(${idx}, 'name', this.value)" class="w-24 text-xs font-bold text-slate-700 bg-slate-50 px-2 py-1 rounded-lg border border-slate-200">
+                                <div class="flex items-center gap-1.5">
+                                    <input type="number" min="0" max="3600" value="${t.workSec}" onchange="updateTaskField(${idx}, 'workSec', this.value)" class="w-16 h-8 px-2 rounded-lg border border-slate-300 font-mono-num text-right text-xs font-bold">
+                                    <span class="text-[11px] font-semibold text-slate-500">Sek.</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200">
+                                <input type="text" value="${restLabel}" placeholder="Pause" onchange="updateTaskField(${idx}, 'restLabel', this.value)" class="w-24 text-xs font-bold text-slate-700 bg-slate-50 px-2 py-1 rounded-lg border border-slate-200">
+                                <div class="flex items-center gap-1.5">
+                                    <input type="number" min="0" max="3600" value="${t.restSec}" onchange="updateTaskField(${idx}, 'restSec', this.value)" class="w-16 h-8 px-2 rounded-lg border border-slate-300 font-mono-num text-right text-xs font-bold">
+                                    <span class="text-[11px] font-semibold text-slate-500">Sek.</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <label class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
-                            <span>Aufgabe (Sek.)</span>
-                            <input type="number" min="1" max="3600" value="${t.workSec}" onchange="updateTaskField(${idx}, 'workSec', this.value)" class="w-16 h-8 px-2 rounded-lg border border-slate-300 font-mono-num text-right font-bold">
-                        </label>
-                        <label class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
-                            <span>Pause (Sek.)</span>
-                            <input type="number" min="0" max="3600" value="${t.restSec}" onchange="updateTaskField(${idx}, 'restSec', this.value)" class="w-16 h-8 px-2 rounded-lg border border-slate-300 font-mono-num text-right font-bold">
-                        </label>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         function updateIntervalConfigFromInputs() {
@@ -1008,8 +1073,10 @@
             if (!t) return;
             if (field === 'name') {
                 t.name = val.trim() || `${idx + 1}. Aufgabe`;
+            } else if (field === 'restLabel') {
+                t.restLabel = val.trim() || 'Pause';
             } else if (field === 'workSec') {
-                t.workSec = Math.max(1, Math.min(3600, parseInt(val, 10) || 10));
+                t.workSec = Math.max(0, Math.min(3600, parseInt(val, 10) || 0));
             } else if (field === 'restSec') {
                 t.restSec = Math.max(0, Math.min(3600, parseInt(val, 10) || 0));
             }
@@ -1025,6 +1092,7 @@
             state.intervalConfig.tasks.push({
                 id: 'task_' + Date.now() + '_' + nextNum,
                 name: `${nextNum}. Aufgabe`,
+                restLabel: 'Pause',
                 workSec: 30,
                 restSec: 15
             });
@@ -1052,38 +1120,45 @@
                 tasks: (state.intervalConfig.tasks || []).map(t => ({ ...t }))
             };
             state.savedIntervals.unshift(snapshot);
+            state.activeIntervalName = presetName;
             recordRecentInterval(snapshot.id);
             saveState();
             if (nameInput) nameInput.value = '';
+            resetIntervalTimer(true);
             renderIntervalView();
-            showToast(`„${presetName}“ gespeichert!`);
+            showToast(`„${presetName}“ gespeichert & geladen!`);
         }
 
         function recordRecentInterval(presetId) {
             state.recentIntervalIds = [
                 presetId,
                 ...(state.recentIntervalIds || []).filter(id => id !== presetId)
-            ].slice(0, 5);
+            ].slice(0, 6);
         }
 
         function loadIntervalPreset(presetId) {
             const found = (state.savedIntervals || []).find(p => p.id === presetId);
             if (!found) return;
+            state.activeIntervalName = found.name || 'Gespeicherter Timer';
             state.intervalConfig = {
                 rounds: found.rounds || 3,
                 tasks: (found.tasks || []).map((t, i) => ({
                     id: t.id || `task_${i + 1}`,
                     name: t.name || `${i + 1}. Aufgabe`,
-                    workSec: Math.max(1, parseInt(t.workSec, 10) || 10),
+                    restLabel: t.restLabel || 'Pause',
+                    workSec: Math.max(0, parseInt(t.workSec, 10) || 0),
                     restSec: Math.max(0, parseInt(t.restSec, 10) || 0)
                 }))
             };
             recordRecentInterval(found.id);
             saveState();
+            if (ivBuilderOpen) {
+                toggleIntervalBuilder(false);
+            }
             resetIntervalTimer(true);
             renderIntervalView();
             closeIvFolderModal();
-            showToast(`„${found.name}“ geladen`);
+            showToast(`„${found.name}“ geladen – bereit zum Starten`);
         }
 
         function deleteIntervalPreset(presetId, e) {
@@ -1128,7 +1203,9 @@
            RASTER-WIDGETS IM INTERVALL-TAB
            ========================================================= */
         function renderIntervalView() {
-            renderIntervalTasksEditor();
+            if (ivBuilderOpen) {
+                renderIntervalTasksEditor();
+            }
             updateIntervalTimerDisplay();
             renderIntervalRasterBoard();
         }
@@ -1170,6 +1247,21 @@
         }
 
         function buildIvWidgetHTML(w) {
+            // Kleiner Button (112x112, kleiner als Ordner 144x144) zum Öffnen/Schließen des Hinzufügen-Fensters links
+            if (w.type === 'iv_builder_toggle') {
+                const activeCls = ivBuilderOpen
+                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                    : 'bg-white text-slate-900 hover:bg-blue-50/60';
+                const subCls = ivBuilderOpen ? 'text-blue-100' : 'text-slate-500';
+                return `
+                    <button onclick="if(!isEditing) toggleIntervalBuilder()" class="w-full h-full ${activeCls} p-2 flex flex-col items-center justify-center gap-0.5 transition" title="Hinzufügen-/Bearbeiten-Fenster ein- oder ausblenden">
+                        <span class="text-xl font-extrabold leading-none">${ivBuilderOpen ? '✕' : '+'}</span>
+                        <span class="text-[11px] font-extrabold leading-tight text-center">Neu / Edit</span>
+                        <span class="text-[10px] font-semibold ${subCls}">${ivBuilderOpen ? 'Schließen' : 'Öffnen'}</span>
+                    </button>
+                `;
+            }
+
             if (w.type === 'iv_cross') {
                 return `
                     <div class="w-full h-full bg-white p-4 flex flex-col items-center justify-center">
@@ -1937,7 +2029,7 @@
         }
 
         /* =========================================================
-           ANIMATION LOOP (60fps für flüssigen Sekundenzeiger)
+           ANIMATION LOOP
            ========================================================= */
         function loop(nowPerf) {
             state.widgets.forEach(w => {
