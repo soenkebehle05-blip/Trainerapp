@@ -14,6 +14,7 @@
             --board-w: 1792px;
             --board-h: 1136px;
             --bg-color: #ffffff;
+            --iv-bg-color: #ffffff;
         }
         * {
             box-sizing: border-box;
@@ -37,6 +38,9 @@
         /* Hintergrundfarbe standardmäßig, Punkteraster nur im Bearbeitungsmodus */
         .board-bg {
             background-color: var(--bg-color);
+        }
+        .iv-board-bg {
+            background-color: var(--iv-bg-color);
         }
         .editing .board-bg,
         .editing #board,
@@ -104,7 +108,7 @@
             background: #cbd5e1;
             border-radius: 999px;
         }
-        input[type="text"], input[type="number"] {
+        input[type="text"], input[type="number"], select {
             user-select: text;
             -webkit-user-select: text;
         }
@@ -161,7 +165,7 @@
     </main>
 
     <!-- Hauptfläche 2: Intervall-Timer + Raster -->
-    <section id="intervals-view" class="relative flex-1 overflow-hidden board-bg hidden">
+    <section id="intervals-view" class="relative flex-1 overflow-hidden iv-board-bg hidden">
         <div id="intervals-scale-wrap" class="w-full h-full flex flex-col lg:flex-row p-3 sm:p-4 gap-3 sm:gap-4 overflow-hidden">
             <!-- Linker Hauptbereich: Kästchen mit Intervall-Timer (00:00 + Start links / Stopp rechts) ODER Hinzufügen-/Bearbeiten-Fenster -->
             <div class="w-full lg:w-[58%] h-1/2 lg:h-full bg-white rounded-3xl shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] border border-slate-200 flex flex-col overflow-hidden shrink-0">
@@ -242,8 +246,11 @@
                         <button onclick="addIntervalTask()" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs border border-slate-300 transition">
                             + Aufgabe hinzufügen
                         </button>
-                        <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
-                            <input id="iv-save-name" type="text" placeholder="Timer-Name..." class="h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold w-40 sm:w-48 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end flex-wrap">
+                            <input id="iv-save-name" type="text" placeholder="Timer-Name..." class="h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold w-36 sm:w-44 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <select id="iv-save-folder" class="h-10 px-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">Hauptordner</option>
+                            </select>
                             <button onclick="saveCurrentIntervalPreset()" class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shrink-0">
                                 Speichern
                             </button>
@@ -378,18 +385,30 @@
         </div>
     </div>
 
-    <!-- Modal: Ordner (Gespeicherte Intervall-Timer) -->
+    <!-- Modal: Ordner (Gespeicherte Intervall-Timer & Unterordner) -->
     <div id="modal-iv-folder" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeIvFolderModal()">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]">
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <div>
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                <div class="min-w-0">
                     <h2 class="text-lg font-bold text-slate-900">Ordner – Gespeicherte Intervalle</h2>
-                    <p class="text-xs text-slate-500">Tippe auf ein gespeichertes Intervall zum automatischen Laden.</p>
+                    <p class="text-xs text-slate-500">Erstelle Unterordner, packe Intervalle hinein oder starte sie direkt.</p>
                 </div>
-                <button onclick="closeIvFolderModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                <button onclick="closeIvFolderModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
+
+            <!-- Unterordner erstellen & Navigation -->
+            <div class="px-6 py-3 bg-slate-50 border-b border-slate-100 flex flex-col gap-2.5 shrink-0">
+                <div id="iv-folder-breadcrumb" class="flex items-center gap-1.5 text-xs font-bold text-slate-600 flex-wrap"></div>
+                <div class="flex items-center gap-2">
+                    <input id="iv-new-subfolder-name" type="text" placeholder="Neuer Unterordner (z. B. Kraft, Ausdauer)..." class="h-9 px-3 rounded-xl border border-slate-300 bg-white text-xs font-semibold flex-1 min-w-0 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="createIntervalSubfolder()" class="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition shrink-0">
+                        + Unterordner
+                    </button>
+                </div>
+            </div>
+
             <div id="iv-folder-list" class="p-5 overflow-y-auto custom-scroll space-y-2.5"></div>
         </div>
     </div>
@@ -404,10 +423,10 @@
                 </button>
             </div>
             <div class="p-6 overflow-y-auto custom-scroll space-y-6">
-                <!-- Hintergrundfarbe -->
+                <!-- Hintergrundfarbe Dashboard -->
                 <div>
-                    <h3 class="text-sm font-bold text-slate-800 mb-1">Hintergrundfarbe</h3>
-                    <p class="text-xs text-slate-500 mb-3">Wähle die Hintergrundfarbe hinter den Widgets (sichtbar außerhalb des Bearbeitungsmodus):</p>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Hintergrundfarbe (Stoppuhr-Dashboard)</h3>
+                    <p class="text-xs text-slate-500 mb-3">Wähle die Hintergrundfarbe hinter den Widgets auf dem Stoppuhr-Dashboard:</p>
                     <div class="flex flex-wrap items-center gap-2.5">
                         <button type="button" onclick="selectPresetBg('#ffffff')" data-bg="#ffffff" class="bg-preset-btn w-9 h-9 rounded-full bg-white border-2 border-slate-300 shadow-sm transition" title="Weiß"></button>
                         <button type="button" onclick="selectPresetBg('#f1f5f9')" data-bg="#f1f5f9" class="bg-preset-btn w-9 h-9 rounded-full bg-slate-100 border-2 border-slate-300 shadow-sm transition" title="Hellgrau"></button>
@@ -418,6 +437,25 @@
                         <button type="button" onclick="selectPresetBg('#0f172a')" data-bg="#0f172a" class="bg-preset-btn w-9 h-9 rounded-full bg-slate-900 border-2 border-slate-300 shadow-sm transition" title="Dunkel"></button>
                         <label class="inline-flex items-center gap-2 px-3 h-9 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
                             <input id="settings-bg-color" type="color" value="#ffffff" oninput="applyBgColor(this.value)" class="w-6 h-6 p-0 border-0 bg-transparent cursor-pointer">
+                            <span>Eigene Farbe</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Separate Hintergrundfarbe für den Intervall-Timer -->
+                <div class="border-t border-slate-100 pt-5">
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Hintergrundfarbe Intervall-Timer</h3>
+                    <p class="text-xs text-slate-500 mb-3">Eigene Hintergrundfarbe nur für den Bereich des Intervall-Timers:</p>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="selectPresetIvBg('#ffffff')" data-iv-bg="#ffffff" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-white border-2 border-slate-300 shadow-sm transition" title="Weiß"></button>
+                        <button type="button" onclick="selectPresetIvBg('#f1f5f9')" data-iv-bg="#f1f5f9" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-slate-100 border-2 border-slate-300 shadow-sm transition" title="Hellgrau"></button>
+                        <button type="button" onclick="selectPresetIvBg('#e0f2fe')" data-iv-bg="#e0f2fe" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-sky-100 border-2 border-slate-300 shadow-sm transition" title="Hellblau"></button>
+                        <button type="button" onclick="selectPresetIvBg('#dcfce7')" data-iv-bg="#dcfce7" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-emerald-100 border-2 border-slate-300 shadow-sm transition" title="Hellgrün"></button>
+                        <button type="button" onclick="selectPresetIvBg('#fef3c7')" data-iv-bg="#fef3c7" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-amber-100 border-2 border-slate-300 shadow-sm transition" title="Warmgelb"></button>
+                        <button type="button" onclick="selectPresetIvBg('#fae8ff')" data-iv-bg="#fae8ff" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-fuchsia-100 border-2 border-slate-300 shadow-sm transition" title="Flieder"></button>
+                        <button type="button" onclick="selectPresetIvBg('#0f172a')" data-iv-bg="#0f172a" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-slate-900 border-2 border-slate-300 shadow-sm transition" title="Dunkel"></button>
+                        <label class="inline-flex items-center gap-2 px-3 h-9 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input id="settings-iv-bg-color" type="color" value="#ffffff" oninput="applyIvBgColor(this.value)" class="w-6 h-6 p-0 border-0 bg-transparent cursor-pointer">
                             <span>Eigene Farbe</span>
                         </label>
                     </div>
@@ -487,7 +525,7 @@
         let activeBoardW = REF_BOARD_W;
         let xRatio = 1;
         let hasInitializedLayout = false;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v13';
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v14';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -525,6 +563,7 @@
             planImages: {},
             metronomeBpm: 120,
             bgColor: '#ffffff',
+            ivBgColor: '#ffffff',
             activeIntervalName: 'Kein Intervall geladen',
             intervalConfig: {
                 rounds: 3,
@@ -533,6 +572,7 @@
                     { id: 'task_1', name: '1. Aufgabe', restLabel: 'Pause', workSec: 0, restSec: 0 }
                 ]
             },
+            intervalSubfolders: [],
             savedIntervals: [],
             recentIntervalIds: [],
             signalVolume: 0.8,
@@ -550,6 +590,7 @@
         let metronomeTimer = null;
         let metronomeRunning = false;
         let ivBuilderOpen = false;
+        let activeFolderId = ''; // '' = Hauptordner
 
         /* =========================================================
            TAB-WECHSEL (1. STOPPUHR / 2. INTERVALLE)
@@ -585,7 +626,7 @@
         }
 
         /* =========================================================
-           HINTERGRUNDFARBE
+           HINTERGRUNDFARBEN (DASHBOARD & INTERVALL-TIMER SEPARAT)
            ========================================================= */
         function applyBgColor(color) {
             const safe = /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#ffffff';
@@ -603,6 +644,25 @@
 
         function selectPresetBg(color) {
             applyBgColor(color);
+            saveState();
+        }
+
+        function applyIvBgColor(color) {
+            const safe = /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#ffffff';
+            state.ivBgColor = safe;
+            document.documentElement.style.setProperty('--iv-bg-color', safe);
+            const picker = document.getElementById('settings-iv-bg-color');
+            if (picker) picker.value = safe;
+            document.querySelectorAll('.iv-bg-preset-btn').forEach(btn => {
+                const match = btn.dataset.ivBg?.toLowerCase() === safe.toLowerCase();
+                btn.classList.toggle('ring-2', match);
+                btn.classList.toggle('ring-blue-600', match);
+                btn.classList.toggle('scale-110', match);
+            });
+        }
+
+        function selectPresetIvBg(color) {
+            applyIvBgColor(color);
             saveState();
         }
 
@@ -687,6 +747,7 @@
                 planImages: {},
                 metronomeBpm: 120,
                 bgColor: '#ffffff',
+                ivBgColor: '#ffffff',
                 activeIntervalName: 'Kein Intervall geladen',
                 intervalConfig: {
                     rounds: 3,
@@ -695,6 +756,7 @@
                         { id: 'task_1', name: '1. Aufgabe', restLabel: 'Pause', workSec: 0, restSec: 0 }
                     ]
                 },
+                intervalSubfolders: [],
                 savedIntervals: [],
                 recentIntervalIds: [],
                 signalVolume: 0.8,
@@ -742,6 +804,12 @@
                     if (typeof state.intervalConfig.leadInSec !== 'number') {
                         state.intervalConfig.leadInSec = Math.max(0, parseInt(state.intervalConfig.leadInSec, 10) || 0);
                     }
+                    if (!Array.isArray(state.intervalSubfolders)) {
+                        state.intervalSubfolders = [];
+                    }
+                    if (!Array.isArray(state.savedIntervals)) {
+                        state.savedIntervals = [];
+                    }
                     if (!Array.isArray(state.intervalWidgets) || state.intervalWidgets.length === 0) {
                         state.intervalWidgets = getDefaultState().intervalWidgets;
                     } else {
@@ -764,6 +832,7 @@
                 state = getDefaultState();
             }
             applyBgColor(state.bgColor || '#ffffff');
+            applyIvBgColor(state.ivBgColor || '#ffffff');
             computeHorizontalBoardMetrics();
             state.widgets.forEach(w => {
                 const targetSize = WIDGET_SIZES[w.type];
@@ -799,34 +868,37 @@
         /* =========================================================
            AUDIO & METRONOM
            ========================================================= */
-        function playBeep(freq = 880, duration = 0.18, volOverride = null, gainMult = 0.35) {
+        function playBeep(freq = 880, duration = 0.18, volOverride = null, gainMult = 0.35, waveType = 'sine') {
             try {
                 const vol = Math.max(0, Math.min(1, volOverride !== null ? volOverride : (state.signalVolume ?? 0.8)));
                 if (vol <= 0.001) return;
                 if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
-                osc.type = 'sine';
+                osc.type = waveType;
                 osc.frequency.value = freq;
-                const peakGain = Math.min(0.95, gainMult * vol);
-                gain.gain.setValueAtTime(peakGain, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                const peakGain = Math.min(0.98, gainMult * vol);
+                gain.gain.setValueAtTime(peakGain, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + duration);
+                osc.start(now);
+                osc.stop(now + duration);
             } catch (e) {}
         }
 
-        // Drei kurze Töne (3, 2, 1) vor einem Start/Wechsel
+        // Drei leise/kurze Countdown-Töne (3, 2, 1)
         function playCountdownTickTone() {
-            playBeep(740, 0.11, null, 0.28);
+            playBeep(700, 0.09, null, 0.18, 'sine');
         }
 
-        // Etwas lauterer & kräftigerer Ton beim Start eines Abschnitts
+        // Deutlich lauterer & kräftigerer Startton beim eigentlichen Start
         function playSectionStartTone(isWork = true) {
-            playBeep(isWork ? 1040 : 660, 0.26, null, 0.85);
+            const baseFreq = isWork ? 1046.5 : 659.25;
+            playBeep(baseFreq, 0.34, null, 0.95, 'triangle');
+            playBeep(baseFreq * 1.5, 0.28, null, 0.55, 'sine');
         }
 
         function setSignalVolume(val) {
@@ -1182,7 +1254,6 @@
             return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
         }
 
-        // Prozent-Fortschritt bezieht sich exakt auf den aktuellen Abschnitt (z. B. 30 Sek. Aufgabe oder Pause)
         function computeCurrentSectionProgressRatio() {
             if (ivTimer.finished) return 1;
             const total = ivTimer.inLeadIn
@@ -1201,7 +1272,6 @@
             const pct = Math.round(ratio * 100);
             if (pctTextEl) pctTextEl.textContent = `${pct} % geschafft`;
 
-            // 0 % oben (0°), 25 % rechts (90°), 50 % unten (180°), 75 % links (270°), 100 % oben (360°)
             const deg = ratio * 360;
             if (handEl) {
                 handEl.setAttribute('transform', `rotate(${deg} 60 60)`);
@@ -1272,10 +1342,22 @@
             }
         }
 
+        function populateSaveFolderSelect() {
+            const sel = document.getElementById('iv-save-folder');
+            if (!sel) return;
+            const prev = activeFolderId || '';
+            const opts = ['<option value="">Hauptordner</option>'];
+            (state.intervalSubfolders || []).forEach(sf => {
+                opts.push(`<option value="${sf.id}" ${sf.id === prev ? 'selected' : ''}>📂 ${sf.name}</option>`);
+            });
+            sel.innerHTML = opts.join('');
+        }
+
         function renderIntervalTasksEditor() {
             const container = document.getElementById('iv-tasks-list');
             const roundsInput = document.getElementById('iv-rounds-input');
             const leadInInput = document.getElementById('iv-leadin-input');
+            populateSaveFolderSelect();
             if (!container) return;
 
             if (roundsInput && document.activeElement !== roundsInput) {
@@ -1372,11 +1454,14 @@
 
         function saveCurrentIntervalPreset() {
             const nameInput = document.getElementById('iv-save-name');
+            const folderSelect = document.getElementById('iv-save-folder');
             const rawName = (nameInput?.value || '').trim();
             const presetName = rawName || `Intervall ${state.savedIntervals.length + 1}`;
+            const folderId = folderSelect ? (folderSelect.value || '') : (activeFolderId || '');
             const snapshot = {
                 id: 'preset_' + Date.now(),
                 name: presetName,
+                folderId,
                 rounds: state.intervalConfig.rounds || 3,
                 leadInSec: state.intervalConfig.leadInSec || 0,
                 tasks: (state.intervalConfig.tasks || []).map(t => ({ ...t }))
@@ -1433,6 +1518,50 @@
             renderIvFolderList();
         }
 
+        function createIntervalSubfolder() {
+            const input = document.getElementById('iv-new-subfolder-name');
+            const name = (input?.value || '').trim();
+            if (!name) {
+                showToast('Bitte einen Namen für den Unterordner eingeben.');
+                return;
+            }
+            const id = 'sub_' + Date.now();
+            state.intervalSubfolders.push({ id, name });
+            activeFolderId = id;
+            if (input) input.value = '';
+            saveState();
+            populateSaveFolderSelect();
+            renderIvFolderList();
+            showToast(`Unterordner „${name}“ erstellt`);
+        }
+
+        function openSubfolder(folderId) {
+            activeFolderId = folderId || '';
+            renderIvFolderList();
+        }
+
+        function moveIntervalToFolder(presetId, targetFolderId) {
+            const item = (state.savedIntervals || []).find(p => p.id === presetId);
+            if (!item) return;
+            item.folderId = targetFolderId || '';
+            saveState();
+            renderIvFolderList();
+            showToast('Intervall verschoben');
+        }
+
+        function deleteIntervalSubfolder(folderId, e) {
+            if (e) e.stopPropagation();
+            state.intervalSubfolders = (state.intervalSubfolders || []).filter(sf => sf.id !== folderId);
+            (state.savedIntervals || []).forEach(p => {
+                if (p.folderId === folderId) p.folderId = '';
+            });
+            if (activeFolderId === folderId) activeFolderId = '';
+            saveState();
+            populateSaveFolderSelect();
+            renderIvFolderList();
+            showToast('Unterordner entfernt (Intervalle in Hauptordner verschoben)');
+        }
+
         function openIvFolderModal() {
             renderIvFolderList();
             document.getElementById('modal-iv-folder').classList.remove('hidden');
@@ -1446,20 +1575,77 @@
 
         function renderIvFolderList() {
             const list = document.getElementById('iv-folder-list');
+            const breadcrumb = document.getElementById('iv-folder-breadcrumb');
             if (!list) return;
-            if (!state.savedIntervals || state.savedIntervals.length === 0) {
-                list.innerHTML = '<div class="text-center text-slate-400 text-sm py-8">Noch keine Intervalle gespeichert.</div>';
-                return;
+
+            const currentSub = (state.intervalSubfolders || []).find(sf => sf.id === activeFolderId);
+            if (breadcrumb) {
+                if (currentSub) {
+                    breadcrumb.innerHTML = `
+                        <button onclick="openSubfolder('')" class="text-blue-600 hover:underline">Hauptordner</button>
+                        <span>/</span>
+                        <span class="text-slate-900">📂 ${currentSub.name}</span>
+                    `;
+                } else {
+                    breadcrumb.innerHTML = `<span class="text-slate-900">📁 Hauptordner</span>`;
+                }
             }
-            list.innerHTML = state.savedIntervals.map(p => `
-                <div onclick="loadIntervalPreset('${p.id}')" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex items-center justify-between gap-3 cursor-pointer transition">
-                    <div class="min-w-0">
-                        <div class="font-bold text-sm text-slate-900 truncate">${p.name}</div>
-                        <div class="text-xs text-slate-500">${p.rounds} Runden · ${(p.tasks || []).length} Aufgaben${p.leadInSec ? ` · ${p.leadInSec}s Vorlauf` : ''}</div>
-                    </div>
-                    <button onclick="deleteIntervalPreset('${p.id}', event)" class="h-9 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 shrink-0">Löschen</button>
-                </div>
-            `).join('');
+
+            let html = '';
+
+            // Auf Hauptebene Unterordner anzeigen
+            if (!activeFolderId && (state.intervalSubfolders || []).length > 0) {
+                html += `<div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 pt-1">Unterordner</div>`;
+                html += state.intervalSubfolders.map(sf => {
+                    const count = (state.savedIntervals || []).filter(p => p.folderId === sf.id).length;
+                    return `
+                        <div onclick="openSubfolder('${sf.id}')" class="p-3.5 rounded-2xl border border-amber-200 bg-amber-50/50 hover:bg-amber-50 flex items-center justify-between gap-3 cursor-pointer transition">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="text-2xl">📂</span>
+                                <div class="min-w-0">
+                                    <div class="font-bold text-sm text-slate-900 truncate">${sf.name}</div>
+                                    <div class="text-xs text-slate-500">${count} ${count === 1 ? 'Intervall' : 'Intervalle'}</div>
+                                </div>
+                            </div>
+                            <button onclick="deleteIntervalSubfolder('${sf.id}', event)" class="h-9 px-3 rounded-xl bg-white hover:bg-rose-50 text-rose-700 font-bold text-xs border border-slate-200 shrink-0">Löschen</button>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const itemsInFolder = (state.savedIntervals || []).filter(p => (p.folderId || '') === (activeFolderId || ''));
+            html += `<div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 pt-2">Intervalle in diesem Ordner</div>`;
+
+            if (itemsInFolder.length === 0) {
+                html += '<div class="text-center text-slate-400 text-sm py-6">Keine Intervalle in diesem Ordner.</div>';
+            } else {
+                const folderOptions = [`<option value="">Hauptordner</option>`].concat(
+                    (state.intervalSubfolders || []).map(sf => `<option value="${sf.id}" ${(pFolder => pFolder === sf.id)('') ? '' : ''}></option>`)
+                );
+                html += itemsInFolder.map(p => {
+                    const opts = [`<option value="" ${!p.folderId ? 'selected' : ''}>Hauptordner</option>`].concat(
+                        (state.intervalSubfolders || []).map(sf =>
+                            `<option value="${sf.id}" ${p.folderId === sf.id ? 'selected' : ''}>📂 ${sf.name}</option>`
+                        )
+                    ).join('');
+                    return `
+                        <div onclick="loadIntervalPreset('${p.id}')" class="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 flex items-center justify-between gap-2.5 cursor-pointer transition">
+                            <div class="min-w-0">
+                                <div class="font-bold text-sm text-slate-900 truncate">${p.name}</div>
+                                <div class="text-xs text-slate-500">${p.rounds} Runden · ${(p.tasks || []).length} Aufgaben${p.leadInSec ? ` · ${p.leadInSec}s Vorlauf` : ''}</div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
+                                <select onchange="moveIntervalToFolder('${p.id}', this.value)" class="h-9 px-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700" title="In Ordner verschieben">
+                                    ${opts}
+                                </select>
+                                <button onclick="deleteIntervalPreset('${p.id}', event)" class="h-9 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200">Löschen</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            list.innerHTML = html;
         }
 
         /* =========================================================
@@ -1573,7 +1759,7 @@
                     <button onclick="if(!isEditing) openIvFolderModal()" class="w-full h-full bg-white hover:bg-amber-50/40 p-3 flex flex-col items-center justify-center gap-1.5 transition">
                         <span class="text-3xl">📁</span>
                         <span class="text-xs font-extrabold text-slate-900">Ordner</span>
-                        <span class="text-[11px] font-semibold text-slate-500">${(state.savedIntervals || []).length} gespeichert</span>
+                        <span class="text-[11px] font-semibold text-slate-500">${(state.savedIntervals || []).length} gespeichert · ${(state.intervalSubfolders || []).length} Ordner</span>
                     </button>
                 `;
             }
@@ -1909,7 +2095,7 @@
             const steps = ['Achtung', 'Fertig', 'LOS!'];
             let i = 0;
             numEl.textContent = steps[0];
-            playBeep(520, 0.14);
+            playCountdownTickTone();
 
             const iv = setInterval(() => {
                 i++;
@@ -1919,10 +2105,10 @@
                     void numEl.offsetWidth;
                     numEl.classList.add('pop-in');
                     if (i === 2) {
-                        playBeep(1040, 0.35);
+                        playSectionStartTone(true);
                         startStopAll(true);
                     } else {
-                        playBeep(520, 0.14);
+                        playCountdownTickTone();
                     }
                 } else {
                     clearInterval(iv);
@@ -1942,7 +2128,7 @@
             overlay.classList.remove('hidden');
             overlay.classList.add('flex');
             numEl.textContent = count;
-            playBeep(600, 0.12);
+            playCountdownTickTone();
 
             const iv = setInterval(() => {
                 count--;
@@ -1951,11 +2137,11 @@
                     numEl.classList.remove('pop-in');
                     void numEl.offsetWidth;
                     numEl.classList.add('pop-in');
-                    playBeep(600, 0.12);
+                    playCountdownTickTone();
                 } else {
                     clearInterval(iv);
                     numEl.textContent = 'LOS!';
-                    playBeep(1040, 0.35);
+                    playSectionStartTone(true);
                     startStopAll(true);
                     setTimeout(() => {
                         overlay.classList.add('hidden');
@@ -2502,6 +2688,7 @@
 
         function openSettingsModal() {
             applyBgColor(state.bgColor || '#ffffff');
+            applyIvBgColor(state.ivBgColor || '#ffffff');
             const startListEl = document.getElementById('settings-sw-start-list');
             const resetListEl = document.getElementById('settings-sw-reset-list');
             const sws = state.widgets.filter(w => isStopwatch(w.type));
@@ -2523,6 +2710,8 @@
             state.delaySeconds = Math.max(1, Math.min(30, parseInt(document.getElementById('settings-delay').value, 10) || 3));
             const picker = document.getElementById('settings-bg-color');
             if (picker) applyBgColor(picker.value);
+            const ivPicker = document.getElementById('settings-iv-bg-color');
+            if (ivPicker) applyIvBgColor(ivPicker.value);
             saveState();
             closeSettingsModal();
             renderBoard();
@@ -2532,6 +2721,7 @@
 
         function resetLayout() {
             hasInitializedLayout = false;
+            activeFolderId = '';
             state = getDefaultState();
             xRatio = 1;
             loadState();
