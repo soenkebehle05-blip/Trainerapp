@@ -442,6 +442,25 @@
                     </div>
                 </div>
 
+                <!-- Hintergrundfarbe gesamtes Intervall-Dashboard -->
+                <div class="border-t border-slate-100 pt-5">
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Hintergrundfarbe (Ganzes Intervall-Dashboard)</h3>
+                    <p class="text-xs text-slate-500 mb-3">Wähle die Hintergrundfarbe für das gesamte Intervall-Dashboard:</p>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="selectPresetIvBg('#ffffff')" data-iv-bg="#ffffff" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-white border-2 border-slate-300 shadow-sm transition" title="Weiß"></button>
+                        <button type="button" onclick="selectPresetIvBg('#f1f5f9')" data-iv-bg="#f1f5f9" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-slate-100 border-2 border-slate-300 shadow-sm transition" title="Hellgrau"></button>
+                        <button type="button" onclick="selectPresetIvBg('#e0f2fe')" data-iv-bg="#e0f2fe" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-sky-100 border-2 border-slate-300 shadow-sm transition" title="Hellblau"></button>
+                        <button type="button" onclick="selectPresetIvBg('#dcfce7')" data-iv-bg="#dcfce7" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-emerald-100 border-2 border-slate-300 shadow-sm transition" title="Hellgrün"></button>
+                        <button type="button" onclick="selectPresetIvBg('#fef3c7')" data-iv-bg="#fef3c7" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-amber-100 border-2 border-slate-300 shadow-sm transition" title="Warmgelb"></button>
+                        <button type="button" onclick="selectPresetIvBg('#fae8ff')" data-iv-bg="#fae8ff" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-fuchsia-100 border-2 border-slate-300 shadow-sm transition" title="Flieder"></button>
+                        <button type="button" onclick="selectPresetIvBg('#0f172a')" data-iv-bg="#0f172a" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-slate-900 border-2 border-slate-300 shadow-sm transition" title="Dunkel"></button>
+                        <label class="inline-flex items-center gap-2 px-3 h-9 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input id="settings-iv-bg-color" type="color" value="#ffffff" oninput="applyIvBgColor(this.value)" class="w-6 h-6 p-0 border-0 bg-transparent cursor-pointer">
+                            <span>Eigene Farbe</span>
+                        </label>
+                    </div>
+                </div>
+
                 <!-- Separate Hintergrundfarbe nur für das Intervall-Timer-Kästchen -->
                 <div class="border-t border-slate-100 pt-5">
                     <h3 class="text-sm font-bold text-slate-800 mb-1">Hintergrundfarbe Intervall-Timer-Kästchen</h3>
@@ -525,7 +544,7 @@
         let activeBoardW = REF_BOARD_W;
         let xRatio = 1;
         let hasInitializedLayout = false;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v16';
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v17';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -651,6 +670,19 @@
             const safe = /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#ffffff';
             state.ivBgColor = safe;
             document.documentElement.style.setProperty('--iv-bg-color', safe);
+            const picker = document.getElementById('settings-iv-bg-color');
+            if (picker) picker.value = safe;
+            document.querySelectorAll('.iv-bg-preset-btn').forEach(btn => {
+                const match = btn.dataset.ivBg?.toLowerCase() === safe.toLowerCase();
+                btn.classList.toggle('ring-2', match);
+                btn.classList.toggle('ring-blue-600', match);
+                btn.classList.toggle('scale-110', match);
+            });
+        }
+
+        function selectPresetIvBg(color) {
+            applyIvBgColor(color);
+            saveState();
         }
 
         function applyIvBoxBgColor(color) {
@@ -2670,6 +2702,7 @@
 
         function openSettingsModal() {
             applyBgColor(state.bgColor || '#ffffff');
+            applyIvBgColor(state.ivBgColor || '#ffffff');
             applyIvBoxBgColor(state.ivBoxBgColor || '#ffffff');
             const startListEl = document.getElementById('settings-sw-start-list');
             const resetListEl = document.getElementById('settings-sw-reset-list');
@@ -2692,6 +2725,8 @@
             state.delaySeconds = Math.max(1, Math.min(30, parseInt(document.getElementById('settings-delay').value, 10) || 3));
             const picker = document.getElementById('settings-bg-color');
             if (picker) applyBgColor(picker.value);
+            const ivBgPicker = document.getElementById('settings-iv-bg-color');
+            if (ivBgPicker) applyIvBgColor(ivBgPicker.value);
             const ivBoxPicker = document.getElementById('settings-iv-box-bg-color');
             if (ivBoxPicker) applyIvBoxBgColor(ivBoxPicker.value);
             saveState();
