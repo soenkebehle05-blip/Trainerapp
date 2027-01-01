@@ -15,6 +15,7 @@
             --board-h: 1136px;
             --bg-color: #ffffff;
             --iv-bg-color: #ffffff;
+            --iv-box-bg-color: #ffffff;
         }
         * {
             box-sizing: border-box;
@@ -41,6 +42,9 @@
         }
         .iv-board-bg {
             background-color: var(--iv-bg-color);
+        }
+        .iv-box-bg {
+            background-color: var(--iv-box-bg-color);
         }
         .editing .board-bg,
         .editing #board,
@@ -168,13 +172,24 @@
     <section id="intervals-view" class="relative flex-1 overflow-hidden iv-board-bg hidden">
         <div id="intervals-scale-wrap" class="w-full h-full flex flex-col lg:flex-row p-3 sm:p-4 gap-3 sm:gap-4 overflow-hidden">
             <!-- Linker Hauptbereich: Kästchen mit Intervall-Timer (00:00 + Start links / Stopp rechts) ODER Hinzufügen-/Bearbeiten-Fenster -->
-            <div class="w-full lg:w-[58%] h-1/2 lg:h-full bg-white rounded-3xl shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] border border-slate-200 flex flex-col overflow-hidden shrink-0">
+            <div class="w-full lg:w-[58%] h-1/2 lg:h-full iv-box-bg rounded-3xl shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] border border-slate-200 flex flex-col overflow-hidden shrink-0 transition-colors">
                 <!-- Standard-Timer-Kästchen links -->
                 <div id="iv-player-panel" class="w-full h-full flex flex-col justify-between p-5 sm:p-7">
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex flex-col items-start gap-2 min-w-0">
-                            <div class="font-extrabold text-lg sm:text-xl text-slate-900 leading-tight">Intervall-Timer</div>
-                            <div id="iv-round-label" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 font-mono-num text-xs font-bold">Runde 1 / 3</div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <div class="font-extrabold text-lg sm:text-xl text-slate-900 leading-tight">Intervall-Timer</div>
+                                <!-- Direkte Farbwahl nur für das Timer-Kästchen -->
+                                <div class="flex items-center gap-1 bg-white/80 backdrop-blur px-2 py-1 rounded-xl border border-slate-200/80" title="Hintergrundfarbe des Timer-Kästchens">
+                                    <button type="button" onclick="selectPresetIvBoxBg('#ffffff')" class="w-4 h-4 rounded-full bg-white border border-slate-300" title="Weiß"></button>
+                                    <button type="button" onclick="selectPresetIvBoxBg('#fef3c7')" class="w-4 h-4 rounded-full bg-amber-100 border border-slate-300" title="Warmgelb"></button>
+                                    <button type="button" onclick="selectPresetIvBoxBg('#dcfce7')" class="w-4 h-4 rounded-full bg-emerald-100 border border-slate-300" title="Hellgrün"></button>
+                                    <button type="button" onclick="selectPresetIvBoxBg('#e0f2fe')" class="w-4 h-4 rounded-full bg-sky-100 border border-slate-300" title="Hellblau"></button>
+                                    <button type="button" onclick="selectPresetIvBoxBg('#fae8ff')" class="w-4 h-4 rounded-full bg-fuchsia-100 border border-slate-300" title="Flieder"></button>
+                                    <input id="iv-box-color-picker" type="color" value="#ffffff" oninput="applyIvBoxBgColor(this.value)" class="w-5 h-5 p-0 border-0 bg-transparent cursor-pointer" title="Eigene Farbe">
+                                </div>
+                            </div>
+                            <div id="iv-round-label" class="px-3 py-1 rounded-xl bg-white/80 text-slate-700 font-mono-num text-xs font-bold border border-slate-200/70">Runde 1 / 3</div>
                             <!-- Fortschrittsuhr links oben unter der Runde (für aktuellen Abschnitt / Satz) -->
                             <div class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 flex flex-col items-center">
                                 <svg viewBox="0 0 120 120" class="w-full h-full">
@@ -198,9 +213,9 @@
                         </div>
 
                         <div class="text-right min-w-0">
-                            <div id="iv-active-preset-name" class="text-xs font-extrabold uppercase tracking-wider text-slate-400 truncate">Aktueller Intervall-Timer</div>
+                            <div id="iv-active-preset-name" class="text-xs font-extrabold uppercase tracking-wider text-slate-500 truncate">Aktueller Intervall-Timer</div>
                             <div id="iv-phase-label" class="text-sm sm:text-base font-extrabold text-emerald-600 truncate mt-0.5">Bereit</div>
-                            <div id="iv-progress-pct-text" class="text-xs font-mono-num font-bold text-slate-500 mt-1">0 % geschafft</div>
+                            <div id="iv-progress-pct-text" class="text-xs font-mono-num font-bold text-slate-600 mt-1">0 % geschafft</div>
                         </div>
                     </div>
 
@@ -224,7 +239,7 @@
                 </div>
 
                 <!-- Hinzufügen-/Bearbeiten-Fenster links (klappt beim Klick auf den kleinen Button auf und zu) -->
-                <div id="iv-builder-panel" class="hidden w-full h-full flex-col overflow-hidden">
+                <div id="iv-builder-panel" class="hidden w-full h-full flex-col overflow-hidden bg-white">
                     <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
                         <div class="font-extrabold text-base sm:text-lg text-slate-900">Intervall-Timer erstellen &amp; bearbeiten</div>
                         <div class="flex items-center gap-3">
@@ -442,20 +457,20 @@
                     </div>
                 </div>
 
-                <!-- Separate Hintergrundfarbe für den Intervall-Timer -->
+                <!-- Separate Hintergrundfarbe nur für das Intervall-Timer-Kästchen -->
                 <div class="border-t border-slate-100 pt-5">
-                    <h3 class="text-sm font-bold text-slate-800 mb-1">Hintergrundfarbe Intervall-Timer</h3>
-                    <p class="text-xs text-slate-500 mb-3">Eigene Hintergrundfarbe nur für den Bereich des Intervall-Timers:</p>
+                    <h3 class="text-sm font-bold text-slate-800 mb-1">Hintergrundfarbe Intervall-Timer-Kästchen</h3>
+                    <p class="text-xs text-slate-500 mb-3">Farbe nur für das Kästchen, in dem der Intervall-Timer läuft:</p>
                     <div class="flex flex-wrap items-center gap-2.5">
-                        <button type="button" onclick="selectPresetIvBg('#ffffff')" data-iv-bg="#ffffff" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-white border-2 border-slate-300 shadow-sm transition" title="Weiß"></button>
-                        <button type="button" onclick="selectPresetIvBg('#f1f5f9')" data-iv-bg="#f1f5f9" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-slate-100 border-2 border-slate-300 shadow-sm transition" title="Hellgrau"></button>
-                        <button type="button" onclick="selectPresetIvBg('#e0f2fe')" data-iv-bg="#e0f2fe" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-sky-100 border-2 border-slate-300 shadow-sm transition" title="Hellblau"></button>
-                        <button type="button" onclick="selectPresetIvBg('#dcfce7')" data-iv-bg="#dcfce7" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-emerald-100 border-2 border-slate-300 shadow-sm transition" title="Hellgrün"></button>
-                        <button type="button" onclick="selectPresetIvBg('#fef3c7')" data-iv-bg="#fef3c7" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-amber-100 border-2 border-slate-300 shadow-sm transition" title="Warmgelb"></button>
-                        <button type="button" onclick="selectPresetIvBg('#fae8ff')" data-iv-bg="#fae8ff" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-fuchsia-100 border-2 border-slate-300 shadow-sm transition" title="Flieder"></button>
-                        <button type="button" onclick="selectPresetIvBg('#0f172a')" data-iv-bg="#0f172a" class="iv-bg-preset-btn w-9 h-9 rounded-full bg-slate-900 border-2 border-slate-300 shadow-sm transition" title="Dunkel"></button>
+                        <button type="button" onclick="selectPresetIvBoxBg('#ffffff')" data-iv-box-bg="#ffffff" class="iv-box-bg-preset-btn w-9 h-9 rounded-full bg-white border-2 border-slate-300 shadow-sm transition" title="Weiß"></button>
+                        <button type="button" onclick="selectPresetIvBoxBg('#f1f5f9')" data-iv-box-bg="#f1f5f9" class="iv-box-bg-preset-btn w-9 h-9 rounded-full bg-slate-100 border-2 border-slate-300 shadow-sm transition" title="Hellgrau"></button>
+                        <button type="button" onclick="selectPresetIvBoxBg('#e0f2fe')" data-iv-box-bg="#e0f2fe" class="iv-box-bg-preset-btn w-9 h-9 rounded-full bg-sky-100 border-2 border-slate-300 shadow-sm transition" title="Hellblau"></button>
+                        <button type="button" onclick="selectPresetIvBoxBg('#dcfce7')" data-iv-box-bg="#dcfce7" class="iv-box-bg-preset-btn w-9 h-9 rounded-full bg-emerald-100 border-2 border-slate-300 shadow-sm transition" title="Hellgrün"></button>
+                        <button type="button" onclick="selectPresetIvBoxBg('#fef3c7')" data-iv-box-bg="#fef3c7" class="iv-box-bg-preset-btn w-9 h-9 rounded-full bg-amber-100 border-2 border-slate-300 shadow-sm transition" title="Warmgelb"></button>
+                        <button type="button" onclick="selectPresetIvBoxBg('#fae8ff')" data-iv-box-bg="#fae8ff" class="iv-box-bg-preset-btn w-9 h-9 rounded-full bg-fuchsia-100 border-2 border-slate-300 shadow-sm transition" title="Flieder"></button>
+                        <button type="button" onclick="selectPresetIvBoxBg('#fed7aa')" data-iv-box-bg="#fed7aa" class="iv-box-bg-preset-btn w-9 h-9 rounded-full bg-orange-200 border-2 border-slate-300 shadow-sm transition" title="Pfirsich"></button>
                         <label class="inline-flex items-center gap-2 px-3 h-9 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
-                            <input id="settings-iv-bg-color" type="color" value="#ffffff" oninput="applyIvBgColor(this.value)" class="w-6 h-6 p-0 border-0 bg-transparent cursor-pointer">
+                            <input id="settings-iv-box-bg-color" type="color" value="#ffffff" oninput="applyIvBoxBgColor(this.value)" class="w-6 h-6 p-0 border-0 bg-transparent cursor-pointer">
                             <span>Eigene Farbe</span>
                         </label>
                     </div>
@@ -525,7 +540,7 @@
         let activeBoardW = REF_BOARD_W;
         let xRatio = 1;
         let hasInitializedLayout = false;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v14';
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v15';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -564,6 +579,7 @@
             metronomeBpm: 120,
             bgColor: '#ffffff',
             ivBgColor: '#ffffff',
+            ivBoxBgColor: '#ffffff',
             activeIntervalName: 'Kein Intervall geladen',
             intervalConfig: {
                 rounds: 3,
@@ -575,7 +591,7 @@
             intervalSubfolders: [],
             savedIntervals: [],
             recentIntervalIds: [],
-            signalVolume: 0.8,
+            signalVolume: 1.0,
             intervalWidgets: []
         };
 
@@ -590,7 +606,7 @@
         let metronomeTimer = null;
         let metronomeRunning = false;
         let ivBuilderOpen = false;
-        let activeFolderId = ''; // '' = Hauptordner
+        let activeFolderId = '';
 
         /* =========================================================
            TAB-WECHSEL (1. STOPPUHR / 2. INTERVALLE)
@@ -626,7 +642,7 @@
         }
 
         /* =========================================================
-           HINTERGRUNDFARBEN (DASHBOARD & INTERVALL-TIMER SEPARAT)
+           HINTERGRUNDFARBEN
            ========================================================= */
         function applyBgColor(color) {
             const safe = /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#ffffff';
@@ -651,18 +667,26 @@
             const safe = /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#ffffff';
             state.ivBgColor = safe;
             document.documentElement.style.setProperty('--iv-bg-color', safe);
-            const picker = document.getElementById('settings-iv-bg-color');
-            if (picker) picker.value = safe;
-            document.querySelectorAll('.iv-bg-preset-btn').forEach(btn => {
-                const match = btn.dataset.ivBg?.toLowerCase() === safe.toLowerCase();
+        }
+
+        function applyIvBoxBgColor(color) {
+            const safe = /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#ffffff';
+            state.ivBoxBgColor = safe;
+            document.documentElement.style.setProperty('--iv-box-bg-color', safe);
+            const settingsPicker = document.getElementById('settings-iv-box-bg-color');
+            if (settingsPicker) settingsPicker.value = safe;
+            const boxPicker = document.getElementById('iv-box-color-picker');
+            if (boxPicker) boxPicker.value = safe;
+            document.querySelectorAll('.iv-box-bg-preset-btn').forEach(btn => {
+                const match = btn.dataset.ivBoxBg?.toLowerCase() === safe.toLowerCase();
                 btn.classList.toggle('ring-2', match);
                 btn.classList.toggle('ring-blue-600', match);
                 btn.classList.toggle('scale-110', match);
             });
         }
 
-        function selectPresetIvBg(color) {
-            applyIvBgColor(color);
+        function selectPresetIvBoxBg(color) {
+            applyIvBoxBgColor(color);
             saveState();
         }
 
@@ -748,6 +772,7 @@
                 metronomeBpm: 120,
                 bgColor: '#ffffff',
                 ivBgColor: '#ffffff',
+                ivBoxBgColor: '#ffffff',
                 activeIntervalName: 'Kein Intervall geladen',
                 intervalConfig: {
                     rounds: 3,
@@ -759,13 +784,12 @@
                 intervalSubfolders: [],
                 savedIntervals: [],
                 recentIntervalIds: [],
-                signalVolume: 0.8,
+                signalVolume: 1.0,
                 intervalWidgets: [
                     { id: 'ivw_toggle', type: 'iv_builder_toggle', x: 24,  y: 24,  w: 112, h: 112 },
                     { id: 'ivw_prev',   type: 'iv_prev',           x: 24,  y: 156, w: 112, h: 112 },
                     { id: 'ivw_next',   type: 'iv_next',           x: 156, y: 156, w: 112, h: 112 },
                     { id: 'ivw_folder', type: 'iv_folder',         x: 168, y: 24,  w: 144, h: 144 },
-                    { id: 'ivw_vol',    type: 'iv_volume',         x: 336, y: 24,  w: 144, h: 288 },
                     { id: 'ivw_recent', type: 'iv_recent',         x: 24,  y: 336, w: 288, h: 288 },
                     { id: 'ivw_cross',  type: 'iv_cross',          x: 144, y: 648, w: 336, h: 336 }
                 ]
@@ -833,6 +857,7 @@
             }
             applyBgColor(state.bgColor || '#ffffff');
             applyIvBgColor(state.ivBgColor || '#ffffff');
+            applyIvBoxBgColor(state.ivBoxBgColor || '#ffffff');
             computeHorizontalBoardMetrics();
             state.widgets.forEach(w => {
                 const targetSize = WIDGET_SIZES[w.type];
@@ -866,11 +891,11 @@
         }
 
         /* =========================================================
-           AUDIO & METRONOM
+           AUDIO & METRONOM (LAUTERE SIGNAL- & STARTTÖNE)
            ========================================================= */
-        function playBeep(freq = 880, duration = 0.18, volOverride = null, gainMult = 0.35, waveType = 'sine') {
+        function playBeep(freq = 880, duration = 0.2, volOverride = null, gainMult = 0.75, waveType = 'triangle') {
             try {
-                const vol = Math.max(0, Math.min(1, volOverride !== null ? volOverride : (state.signalVolume ?? 0.8)));
+                const vol = Math.max(0, Math.min(1, volOverride !== null ? volOverride : (state.signalVolume ?? 1.0)));
                 if (vol <= 0.001) return;
                 if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -879,9 +904,9 @@
                 const gain = audioCtx.createGain();
                 osc.type = waveType;
                 osc.frequency.value = freq;
-                const peakGain = Math.min(0.98, gainMult * vol);
+                const peakGain = Math.min(1.0, gainMult * vol);
                 gain.gain.setValueAtTime(peakGain, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                gain.gain.exponentialRampToValueAtTime(0.002, now + duration);
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
                 osc.start(now);
@@ -889,16 +914,16 @@
             } catch (e) {}
         }
 
-        // Drei leise/kurze Countdown-Töne (3, 2, 1)
+        // Countdown-Töne (3, 2, 1) – gut hörbar
         function playCountdownTickTone() {
-            playBeep(700, 0.09, null, 0.18, 'sine');
+            playBeep(784, 0.14, null, 0.65, 'triangle');
         }
 
-        // Deutlich lauterer & kräftigerer Startton beim eigentlichen Start
+        // Kräftiger, lauter Startton beim eigentlichen Start
         function playSectionStartTone(isWork = true) {
             const baseFreq = isWork ? 1046.5 : 659.25;
-            playBeep(baseFreq, 0.34, null, 0.95, 'triangle');
-            playBeep(baseFreq * 1.5, 0.28, null, 0.55, 'sine');
+            playBeep(baseFreq, 0.38, null, 1.0, 'sawtooth');
+            playBeep(baseFreq * 1.5, 0.34, null, 0.95, 'triangle');
         }
 
         function setSignalVolume(val) {
@@ -930,7 +955,7 @@
             const bpm = Math.max(30, Math.min(260, parseInt(state.metronomeBpm, 10) || 120));
             const intervalMs = 60000 / bpm;
             const tick = () => {
-                playBeep(980, 0.06);
+                playBeep(980, 0.08, null, 0.75, 'triangle');
                 pulseMetronomeVisual();
             };
             tick();
@@ -979,7 +1004,7 @@
             leadInTotalSec: 0,
             round: 1,
             taskIndex: 0,
-            phase: 'work', // 'work' | 'rest'
+            phase: 'work',
             sectionTotalSec: 0,
             remainingSec: 0,
             lastTickPerf: 0,
@@ -1593,7 +1618,6 @@
 
             let html = '';
 
-            // Auf Hauptebene Unterordner anzeigen
             if (!activeFolderId && (state.intervalSubfolders || []).length > 0) {
                 html += `<div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 pt-1">Unterordner</div>`;
                 html += state.intervalSubfolders.map(sf => {
@@ -1619,9 +1643,6 @@
             if (itemsInFolder.length === 0) {
                 html += '<div class="text-center text-slate-400 text-sm py-6">Keine Intervalle in diesem Ordner.</div>';
             } else {
-                const folderOptions = [`<option value="">Hauptordner</option>`].concat(
-                    (state.intervalSubfolders || []).map(sf => `<option value="${sf.id}" ${(pFolder => pFolder === sf.id)('') ? '' : ''}></option>`)
-                );
                 html += itemsInFolder.map(p => {
                     const opts = [`<option value="" ${!p.folderId ? 'selected' : ''}>Hauptordner</option>`].concat(
                         (state.intervalSubfolders || []).map(sf =>
@@ -1789,11 +1810,11 @@
             }
 
             if (w.type === 'iv_volume') {
-                const pct = Math.round((state.signalVolume ?? 0.8) * 100);
+                const pct = Math.round((state.signalVolume ?? 1.0) * 100);
                 return `
                     <div class="w-full h-full bg-white p-3 flex flex-col items-center justify-between gap-2">
                         <div class="text-[11px] font-extrabold text-slate-800 text-center leading-tight">Lautstärke-<br>regler</div>
-                        <input type="range" min="0" max="1" step="0.05" value="${state.signalVolume ?? 0.8}" oninput="setSignalVolume(this.value)" class="iv-vol-slider w-28 accent-slate-900 cursor-pointer">
+                        <input type="range" min="0" max="1" step="0.05" value="${state.signalVolume ?? 1.0}" oninput="setSignalVolume(this.value)" class="iv-vol-slider w-28 accent-slate-900 cursor-pointer">
                         <div class="iv-vol-label font-mono-num text-xs font-extrabold text-slate-700">${pct}%</div>
                     </div>
                 `;
@@ -1905,7 +1926,7 @@
                     const u = new SpeechSynthesisUtterance(text);
                     u.lang = 'de-DE';
                     u.rate = 1.05;
-                    u.volume = Math.max(0, Math.min(1, state.signalVolume ?? 0.8));
+                    u.volume = Math.max(0, Math.min(1, state.signalVolume ?? 1.0));
                     window.speechSynthesis.speak(u);
                 }
             } catch (e) {}
@@ -2688,7 +2709,7 @@
 
         function openSettingsModal() {
             applyBgColor(state.bgColor || '#ffffff');
-            applyIvBgColor(state.ivBgColor || '#ffffff');
+            applyIvBoxBgColor(state.ivBoxBgColor || '#ffffff');
             const startListEl = document.getElementById('settings-sw-start-list');
             const resetListEl = document.getElementById('settings-sw-reset-list');
             const sws = state.widgets.filter(w => isStopwatch(w.type));
@@ -2710,8 +2731,8 @@
             state.delaySeconds = Math.max(1, Math.min(30, parseInt(document.getElementById('settings-delay').value, 10) || 3));
             const picker = document.getElementById('settings-bg-color');
             if (picker) applyBgColor(picker.value);
-            const ivPicker = document.getElementById('settings-iv-bg-color');
-            if (ivPicker) applyIvBgColor(ivPicker.value);
+            const ivBoxPicker = document.getElementById('settings-iv-box-bg-color');
+            if (ivBoxPicker) applyIvBoxBgColor(ivBoxPicker.value);
             saveState();
             closeSettingsModal();
             renderBoard();
