@@ -177,18 +177,7 @@
                 <div id="iv-player-panel" class="w-full h-full flex flex-col justify-between p-5 sm:p-7">
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex flex-col items-start gap-2 min-w-0">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <div class="font-extrabold text-lg sm:text-xl text-slate-900 leading-tight">Intervall-Timer</div>
-                                <!-- Direkte Farbwahl nur für das Timer-Kästchen -->
-                                <div class="flex items-center gap-1 bg-white/80 backdrop-blur px-2 py-1 rounded-xl border border-slate-200/80" title="Hintergrundfarbe des Timer-Kästchens">
-                                    <button type="button" onclick="selectPresetIvBoxBg('#ffffff')" class="w-4 h-4 rounded-full bg-white border border-slate-300" title="Weiß"></button>
-                                    <button type="button" onclick="selectPresetIvBoxBg('#fef3c7')" class="w-4 h-4 rounded-full bg-amber-100 border border-slate-300" title="Warmgelb"></button>
-                                    <button type="button" onclick="selectPresetIvBoxBg('#dcfce7')" class="w-4 h-4 rounded-full bg-emerald-100 border border-slate-300" title="Hellgrün"></button>
-                                    <button type="button" onclick="selectPresetIvBoxBg('#e0f2fe')" class="w-4 h-4 rounded-full bg-sky-100 border border-slate-300" title="Hellblau"></button>
-                                    <button type="button" onclick="selectPresetIvBoxBg('#fae8ff')" class="w-4 h-4 rounded-full bg-fuchsia-100 border border-slate-300" title="Flieder"></button>
-                                    <input id="iv-box-color-picker" type="color" value="#ffffff" oninput="applyIvBoxBgColor(this.value)" class="w-5 h-5 p-0 border-0 bg-transparent cursor-pointer" title="Eigene Farbe">
-                                </div>
-                            </div>
+                            <div class="font-extrabold text-lg sm:text-xl text-slate-900 leading-tight">Intervall-Timer</div>
                             <div id="iv-round-label" class="px-3 py-1 rounded-xl bg-white/80 text-slate-700 font-mono-num text-xs font-bold border border-slate-200/70">Runde 1 / 3</div>
                             <!-- Fortschrittsuhr links oben unter der Runde (für aktuellen Abschnitt / Satz) -->
                             <div class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 flex flex-col items-center">
@@ -392,10 +381,6 @@
                     <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">🕘</div>
                     <div><div class="font-bold text-sm">Zuletzt verwendet</div><div class="text-xs text-slate-500">288 × 288 px</div></div>
                 </button>
-                <button onclick="addIvWidget('iv_volume')" class="p-4 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition flex flex-col gap-2">
-                    <div class="w-10 h-10 rounded-xl bg-slate-800 text-white flex items-center justify-center font-bold">🔊</div>
-                    <div><div class="font-bold text-sm">Lautstärkeregler</div><div class="text-xs text-slate-500">144 × 288 px</div></div>
-                </button>
             </div>
         </div>
     </div>
@@ -540,7 +525,7 @@
         let activeBoardW = REF_BOARD_W;
         let xRatio = 1;
         let hasInitializedLayout = false;
-        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v15';
+        const STORAGE_KEY = 'trainer_stoppuhr_dashboard_v16';
 
         const WIDGET_SIZES = {
             stopwatch_sm:       { w: 224, h: 256 },
@@ -564,8 +549,7 @@
             iv_prev:           { w: 112, h: 112 },
             iv_cross:          { w: 336, h: 336 },
             iv_folder:         { w: 144, h: 144 },
-            iv_recent:         { w: 288, h: 288 },
-            iv_volume:         { w: 144, h: 288 }
+            iv_recent:         { w: 288, h: 288 }
         };
 
         let state = {
@@ -675,8 +659,6 @@
             document.documentElement.style.setProperty('--iv-box-bg-color', safe);
             const settingsPicker = document.getElementById('settings-iv-box-bg-color');
             if (settingsPicker) settingsPicker.value = safe;
-            const boxPicker = document.getElementById('iv-box-color-picker');
-            if (boxPicker) boxPicker.value = safe;
             document.querySelectorAll('.iv-box-bg-preset-btn').forEach(btn => {
                 const match = btn.dataset.ivBoxBg?.toLowerCase() === safe.toLowerCase();
                 btn.classList.toggle('ring-2', match);
@@ -837,6 +819,7 @@
                     if (!Array.isArray(state.intervalWidgets) || state.intervalWidgets.length === 0) {
                         state.intervalWidgets = getDefaultState().intervalWidgets;
                     } else {
+                        state.intervalWidgets = state.intervalWidgets.filter(w => w.type !== 'iv_volume');
                         if (!state.intervalWidgets.some(w => w.type === 'iv_builder_toggle')) {
                             state.intervalWidgets.unshift({ id: 'ivw_toggle', type: 'iv_builder_toggle', x: 24, y: 24, w: 112, h: 112 });
                         }
@@ -924,17 +907,6 @@
             const baseFreq = isWork ? 1046.5 : 659.25;
             playBeep(baseFreq, 0.38, null, 1.0, 'sawtooth');
             playBeep(baseFreq * 1.5, 0.34, null, 0.95, 'triangle');
-        }
-
-        function setSignalVolume(val) {
-            state.signalVolume = Math.max(0, Math.min(1, parseFloat(val) || 0));
-            saveState();
-            document.querySelectorAll('.iv-vol-slider').forEach(s => {
-                s.value = state.signalVolume;
-            });
-            document.querySelectorAll('.iv-vol-label').forEach(el => {
-                el.textContent = Math.round(state.signalVolume * 100) + '%';
-            });
         }
 
         function pulseMetronomeVisual() {
@@ -1805,17 +1777,6 @@
                         <div class="flex-1 overflow-y-auto custom-scroll pt-2 space-y-1.5">
                             ${listHtml}
                         </div>
-                    </div>
-                `;
-            }
-
-            if (w.type === 'iv_volume') {
-                const pct = Math.round((state.signalVolume ?? 1.0) * 100);
-                return `
-                    <div class="w-full h-full bg-white p-3 flex flex-col items-center justify-between gap-2">
-                        <div class="text-[11px] font-extrabold text-slate-800 text-center leading-tight">Lautstärke-<br>regler</div>
-                        <input type="range" min="0" max="1" step="0.05" value="${state.signalVolume ?? 1.0}" oninput="setSignalVolume(this.value)" class="iv-vol-slider w-28 accent-slate-900 cursor-pointer">
-                        <div class="iv-vol-label font-mono-num text-xs font-extrabold text-slate-700">${pct}%</div>
                     </div>
                 `;
             }
